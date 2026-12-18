@@ -151,6 +151,11 @@ public sealed class ProfileValidator
     internal static ProfileValidationError? CheckPermutation(ReadOnlySpan<byte> table, int size, string path)
     {
         // stackalloc memory is not guaranteed to be zeroed (for example under [SkipLocalsInit]); this buffer is read before it is written.
+        if (size is < 1 or > 256 || table.Length != size)
+        {
+            return new ProfileValidationError(ProfileValidationErrorCode.NotAPermutation, path, $"The table must be a permutation of 0..{size - 1}.");
+        }
+
         Span<bool> seen = stackalloc bool[size];
         seen.Clear();
         var identity = true;

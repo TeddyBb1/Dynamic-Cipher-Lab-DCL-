@@ -15,6 +15,12 @@ All decisions below are **Accepted** for M01 on 2026-12-17. A later decision tha
 | [009](#adr-009-error-policy) | Error policy |
 | [010](#adr-010-block-transformation-contract) | Block transformation contract |
 | [011](#adr-011-test-strategy-and-dependencies) | Test strategy and dependencies |
+| [012](#adr-012-one-set-of-profile-limits-and-explicit-profile-transport) | One set of profile limits and explicit profile transport |
+| [013](#adr-013-transformation-classes-reuse-the-validators-rules) | Transformation classes reuse the validator's rules (M02) |
+| [014](#adr-014-xorroundkey-owns-one-zeroizable-copy-of-its-subkey) | XorRoundKey owns one zeroizable subkey copy (M02) |
+| [015](#adr-015-experimental-pipeline-is-a-composition-not-an-engine) | Experimental pipeline is a composition, not an engine (M02) |
+| [016](#adr-016-extended-harness-and-oracle-based-verification) | Extended harness and oracle-based verification (M02) |
+| [017](#adr-017-profile-size-terminology) | Profile size terminology (M02) |
 
 ---
 
@@ -119,3 +125,35 @@ All decisions below are **Accepted** for M01 on 2026-12-17. A later decision tha
 **Decision.** The limits in `ProfileLimits` and `CanonicalProfileFormat` are the single source of truth: 1 to 32 rounds, 1 to 8 transformations per round, at most 256 parameter bytes per descriptor, at most 66,377 encoded bytes. SECURITY_MODEL.md section 6 is aligned to them. Only generator versions listed in `ProfileLimits.SupportedGeneratorVersions` are accepted. The container budgets the profile block separately from its fixed header.
 
 **Consequences.** + No document contradicts the code. + The stricter per-field limits keep the 256-transformation bound implicit. − A container must accommodate a profile block of up to 66,377 bytes.
+
+---
+
+*Entries 013 to 017 were added in M02 (2026-12-18). Entries 001 to 012 are unchanged.*
+
+## ADR-013: Transformation classes reuse the validator's rules
+
+**Context.** Each transformation constructor must reject exactly what the profile validator rejects, or a profile could pass validation and fail at construction (or the reverse).
+
+**Decision.** `ProfileValidator.CheckPermutation`, `CheckRotations` and `CheckMatrix` became `internal static`; the constructors call them and throw `ArgumentException` with the validator's fixed message. Field arithmetic is the existing internal `Gf256`; there is no second implementation in production code. Classes are `public sealed`, copy their parameters, and take `ReadOnlySpan<byte>`.
+
+**Consequences.** + One definition of each rule. + No duplicated arithmetic. − Constructors depend on validator internals (an extracted `ParameterRules` class is possible later, see M02_REPORT technical debt).
+
+## ADR-014: XorRoundKey owns one zeroizable copy of its subkey
+
+**Context.** ADR-010 says the creator of a subkey owns its lifetime. A thread-safe, immutable transformation still needs the 16 bytes for every call.
+
+**Decision.** `XorRoundKeyTransformation` copies the subkey once, implements `IDisposable`, zeroes the copy on `Dispose` and throws `ObjectDisposedException` afterwards. The pipeline (the creator) disposes the instances it builds. `ToString`, exceptions and the debugger view never show key bytes. Zeroization is best effort in managed memory (GC relocation, registers).
+
+**Consequences.** + Exactly one copy, with a defined end of life. − `Dispose` must not race with use. − `IReversibleTransformation` does not extend `IDisposable`, so interface-only consumers must test for it.
+
+## ADR-015: Experimental pipeline is a composition, not an engine
+
+**Decision.** `ExperimentalTransformationPipeline.Create(profile, subkeys)` validates the profile, builds the five transformations and applies them in profile order (inverse in reverse order). It adds no mode, padding, key schedule or container, and `IExperimentalCipherEngine` stays deferred. Subkeys are supplied externally and are test material only.
+
+## ADR-016: Extended harness and oracle-based verification
+
+**Decision.** The harness gains rejection-without-mutation, allocation and concurrency checks and returns counts of what it checked. Every transformation is also verified against an independent oracle and, for the golden profile, against externally computed intermediate states. Mutation testing runs on an isolated copy. The obsolete M01 architecture assertion (no implementation exists) is replaced by tests that pin the exact set of implementations, their visibility and the dependency direction.
+
+## ADR-017: Profile size terminology
+
+**Decision.** *Maximum structurally decodable size* is 66,377 bytes (`CanonicalProfileFormat.MaxEncodedBytes`). *Maximum semantically valid size* under catalogue v1 is 66,121 bytes, because a valid profile needs one `XorRoundKey` (3 bytes) in place of a 259-byte descriptor. DCLP v1 is unchanged. Documents use these two terms.

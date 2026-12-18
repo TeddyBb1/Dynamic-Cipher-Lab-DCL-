@@ -163,6 +163,10 @@ A composition of bijections is a bijection, so every valid profile satisfies `In
 
 Type codes are append-only: a code is never reused or renumbered, and once a release writes containers, the semantics of an existing code never change. A different behaviour gets a new code (ADR-007).
 
+## 6a. Transformation implementations (M02)
+
+The namespace `DCL.Cryptography.Transformations` holds the five implementations of `IReversibleTransformation` and the experimental pipeline. It depends on Domain, Validation (the rule functions), Mathematics (`Gf256`) and Abstractions; none of these depends on it (enforced by `DependencyRuleTests` A5). The pipeline lives in the same namespace as the steps it composes; it is experimental and may move. Details: [TRANSFORMATION_CATALOGUE.md](TRANSFORMATION_CATALOGUE.md). The component diagram in section 4 predates M02 and shows these as later milestones; the paragraph above is authoritative.
+
 ## 7. Limits
 
 | Limit | Value | Enforced by |

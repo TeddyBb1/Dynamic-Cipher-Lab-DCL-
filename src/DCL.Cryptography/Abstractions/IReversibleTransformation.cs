@@ -6,7 +6,7 @@ namespace DCL.Cryptography.Abstractions;
 /// Contract for every implementation: it is deterministic; it is total on 16-byte inputs (it never fails for a valid length);
 /// it allocates nothing per call; it is immutable and thread-safe after construction;
 /// <c>Inverse(Forward(x)) == x</c> and <c>Forward(Inverse(x)) == x</c> hold for every state <c>x</c>.
-/// The lifetime and zeroization of any subkey an implementation uses are owned by its creator (the pipeline), not by the transformation.
+/// Implementations that hold secret material also implement <see cref="IDisposable"/>; a consumer that holds only this interface type must check for it and dispose. The lifetime and zeroization of any subkey an implementation uses are owned by its creator (the pipeline), not by the transformation.
 /// Implementations are not required to run in constant time.
 /// </para>
 /// </summary>

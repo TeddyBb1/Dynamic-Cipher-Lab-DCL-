@@ -70,3 +70,7 @@ Per-key S-boxes, key-dependent permutations, GF diffusion and Feistel/SPN/Lai-Ma
 2. Add allocation and thread-safety checks to the harness first.
 3. Compute the max-DDT, max-LAT and branch-number metrics as analysis code, separate from validation (hypotheses H1 to H3 in RESEARCH_ROADMAP.md).
 4. Decide the round composition and key schedule before any generator work.
+
+## 8. Addendum: external audit corrections (applied before M02)
+
+Verified individually and corrected in the M01 checkpoint commit: D-01 documentation alignment (8 KiB / 16-transformation drafts, generator versions, milestone labels); D-03 explicit `Clear` of the stack-allocated `seen` buffer in `ProfileValidator.CheckPermutation` (other stack buffers are fully written before use: `Gf256.TryInvert4x4` copies/clears its buffers); D-04 size terminology (66,377 structurally decodable; 66,121 semantically valid), see ADR-017; D-05 root-level test command and `scripts/test-crypto.ps1`. D-02 (obsolete architecture assertion) was retained for the checkpoint and replaced in M02. The M01 suite grew from 147 to 149 tests (two regression tests).

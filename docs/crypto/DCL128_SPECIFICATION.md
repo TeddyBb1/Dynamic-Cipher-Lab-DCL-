@@ -1,4 +1,4 @@
-# DCL-128 specification (M01 draft)
+# DCL-128 specification (M01 draft; transformation implementations added in M02)
 
 Status: **DRAFT**, M01 level · Date: 2026-12-17 · Specification version: 0.1 (not frozen)
 
@@ -161,6 +161,8 @@ No parameters.
 - Bijection: XOR with a constant is its own inverse.
 
 How `K[k]` is obtained is **not specified yet** (section 6). Subkeys are never part of a profile.
+
+**Implementation status (M02).** All five transformations are implemented in `DCL.Cryptography.Transformations` and verified as described in [VERIFICATION_METHODOLOGY.md](VERIFICATION_METHODOLOGY.md); see [TRANSFORMATION_CATALOGUE.md](TRANSFORMATION_CATALOGUE.md) and [MATHEMATICAL_FOUNDATIONS.md](MATHEMATICAL_FOUNDATIONS.md). The semantics above did not change.
 
 ## 6. Not yet specified
 

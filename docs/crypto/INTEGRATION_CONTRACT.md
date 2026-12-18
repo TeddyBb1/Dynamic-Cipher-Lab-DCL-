@@ -19,7 +19,8 @@ This document lists what you may depend on from `DCL.Cryptography` today, and wh
 | Show the catalogue, limits and error codes in a UI | Yes: `TransformationType`, `TransformationCatalog`, `ProfileLimits`, error enums | |
 | Register services in DI | Yes: `AddDclCryptography()` | Configuration options |
 | Generate a profile from a seed | No | M03 |
-| Run transformations on data | No (`IReversibleTransformation` is only a contract) | M02, M06 |
+| Run transformations on a 16-byte block | Yes, experimental (M02) | |
+| Encrypt files or streams | No | M06 |
 | Encrypt or decrypt a file | No | M06, M07 |
 | `.dcl` container | No | M08 |
 | Key derivation, AEAD (AES-256-GCM, ChaCha20-Poly1305) | No | M07 |
@@ -109,6 +110,19 @@ services.AddDclCryptography();
 ```
 
 It registers `ProfileValidator` and `CipherProfileSerializer` as singletons with `TryAddSingleton`. Calling it twice is harmless. It takes no options. It throws `ArgumentNullException` for a null collection. There are no interfaces to inject: request the concrete classes.
+
+### 3.7 Transformations: `DCL.Cryptography.Transformations` (M02, experimental)
+
+| Type | Purpose |
+| :--- | :--- |
+| `SubstituteBytesTransformation(ReadOnlySpan<byte> table)` | Catalogue code 1 |
+| `PermuteBytesTransformation(ReadOnlySpan<byte> permutation)` | Code 2, `out[i] = in[p[i]]` |
+| `RotateWords32Transformation(ReadOnlySpan<byte> amounts)` | Code 3 |
+| `MixColumnsGf256Transformation(ReadOnlySpan<byte> matrix)` | Code 4 |
+| `XorRoundKeyTransformation(ReadOnlySpan<byte> subkey)` | Code 5; `IDisposable`, zeroes its private subkey copy |
+| `ExperimentalTransformationPipeline.Create(CipherProfile, ReadOnlySpan<byte> subkeys)` | Composes a validated profile; `IDisposable`; Forward in profile order, Inverse reversed |
+
+Invalid constructor input throws `ArgumentException`; a wrong state length throws `ArgumentException` before any byte changes; use after `Dispose` throws `ObjectDisposedException`. Subkeys are supplied by the caller (synthetic in M02); there is no key schedule, mode, padding or file encryption. Do not present this as encryption.
 
 ## 4. Behaviour you can rely on
 
@@ -210,7 +224,7 @@ What the tests cover (test files under `tests/DCL.Cryptography.Tests`): domain m
 
 | Milestone | Addition | Effect on you |
 | :--- | :--- | :--- |
-| M02 | Transformation implementations | Library gains types that implement `IReversibleTransformation` |
+| M02 | Transformation implementations (delivered) | Library gains types that implement `IReversibleTransformation` |
 | M03 | Profile generator | Profiles can be produced from a 32-byte seed; version 0 stays reserved for manual profiles |
 | M06 | DCL-128 engine | First data-processing API, Experimental only, unprotected |
 | M07 | Key management and AEAD | Protected mode; key handling rules in [SECURITY_MODEL.md](SECURITY_MODEL.md) section 4 apply to your code that supplies keys |

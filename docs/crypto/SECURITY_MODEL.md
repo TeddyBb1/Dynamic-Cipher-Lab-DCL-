@@ -108,6 +108,7 @@ flowchart LR
 | Nonce | 12 bytes from `RandomNumberGenerator` per container. Because every container uses a fresh HKDF salt, each AEAD key encrypts exactly one message, so a nonce collision would also require a 256-bit salt collision. One AEAD invocation per container; a nonce is never derived from the seed or a counter shared across files. |
 | Tag | 16 bytes; `new AesGcm(key, tagSizeInBytes: 16)`; truncated tags rejected. |
 | Zeroization | Master-key copies, salt-bound subkeys, round keys, key-dependent tables and intermediate plaintext buffers are cleared with `CryptographicOperations.ZeroMemory` in `finally` blocks. Pooled buffers are returned with `clearArray: true`. `AesGcm`/`ChaCha20Poly1305` instances are disposed. |
+| Subkey objects (M02) | `XorRoundKeyTransformation` holds one private 16-byte copy, zeroed by `Dispose` (best effort in managed memory); the pipeline that creates it disposes it. Exceptions, `ToString` and the debugger view never show it. Test code uses synthetic keys only. |
 | No key exposure | Keys and subkeys never appear in the container, logs, exception messages, `ToString`, debugger display or serialized output. Key-holding types are not `record` types (records print all members) or must override `PrintMembers`; they are excluded from every serializer. |
 
 ## 5. Metadata authentication (Protected mode)

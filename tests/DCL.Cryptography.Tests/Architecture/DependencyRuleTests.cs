@@ -40,9 +40,78 @@ public sealed class DependencyRuleTests
     }
 
     [Fact]
-    public void Library_has_no_public_implementation_of_the_transformation_contract()
+    public void A3_only_the_intended_types_implement_the_transformation_contract()
     {
         var contract = typeof(DCL.Cryptography.Abstractions.IReversibleTransformation);
-        Assert.DoesNotContain(Library.GetTypes(), t => t is { IsInterface: false } && contract.IsAssignableFrom(t));
+        var implementations = Library.GetTypes().Where(t => t is { IsInterface: false, IsAbstract: false } && contract.IsAssignableFrom(t)).Select(t => t.Name).Order().ToArray();
+
+        Assert.Equal(
+            new[]
+            {
+                "ExperimentalTransformationPipeline",
+                "MixColumnsGf256Transformation",
+                "PermuteBytesTransformation",
+                "RotateWords32Transformation",
+                "SubstituteBytesTransformation",
+                "XorRoundKeyTransformation",
+            }.Order().ToArray(),
+            implementations);
+    }
+
+    [Fact]
+    public void A4_transformation_implementations_are_public_sealed_and_live_in_the_transformations_namespace()
+    {
+        var contract = typeof(DCL.Cryptography.Abstractions.IReversibleTransformation);
+        foreach (var t in Library.GetTypes().Where(t => !t.IsInterface && contract.IsAssignableFrom(t)))
+        {
+            Assert.True(t.IsPublic && t.IsSealed, $"{t.Name} must be public and sealed.");
+            Assert.Equal("DCL.Cryptography.Transformations", t.Namespace);
+        }
+
+        // Support types of the namespace stay internal.
+        Assert.False(Library.GetType("DCL.Cryptography.Transformations.TransformationGuard")!.IsPublic);
+        Assert.False(Library.GetType("DCL.Cryptography.Mathematics.Gf256")!.IsPublic);
+    }
+
+    [Fact]
+    public void A5_lower_layers_do_not_depend_on_the_transformations_namespace()
+    {
+        // Dependency direction: Transformations -> (Domain, Validation, Mathematics, Abstractions); never the reverse.
+        const string upper = "DCL.Cryptography.Transformations";
+        var lower = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Mathematics", "DCL.Cryptography.Abstractions" };
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
+            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+
+        foreach (var type in Library.GetTypes().Where(t => t.Namespace is not null && lower.Contains(t.Namespace)))
+        {
+            var used = type.GetFields(all).Select(f => f.FieldType)
+                .Concat(type.GetProperties(all).Select(p => p.PropertyType))
+                .Concat(type.GetMethods(all).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)))
+                .Concat(type.GetConstructors(all).SelectMany(c => c.GetParameters().Select(p => p.ParameterType)));
+            var locals = type.GetMethods(all).Concat<System.Reflection.MethodBase>(type.GetConstructors(all))
+                .SelectMany(m => m.GetMethodBody()?.LocalVariables.Select(l => l.LocalType) ?? []);
+            Assert.DoesNotContain(used.Concat(locals).SelectMany(Flatten), u => u.Namespace == upper);
+        }
+    }
+
+    private static IEnumerable<Type> Flatten(Type t)
+    {
+        yield return t;
+        foreach (var inner in t.IsGenericType ? t.GetGenericArguments() : t.HasElementType ? [t.GetElementType()!] : Type.EmptyTypes)
+        {
+            foreach (var x in Flatten(inner))
+            {
+                yield return x;
+            }
+        }
+    }
+
+    [Fact]
+    public void A6_the_transformations_namespace_exposes_only_the_documented_public_types()
+    {
+        var names = Library.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Transformations").Select(t => t.Name).Order().ToArray();
+        Assert.Equal(
+            new[] { "ExperimentalTransformationPipeline", "MixColumnsGf256Transformation", "PermuteBytesTransformation", "RotateWords32Transformation", "SubstituteBytesTransformation", "XorRoundKeyTransformation" }.Order().ToArray(),
+            names);
     }
 }
