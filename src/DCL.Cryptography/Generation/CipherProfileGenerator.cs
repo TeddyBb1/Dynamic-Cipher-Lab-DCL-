@@ -28,7 +28,7 @@ public static class CipherProfileGenerator
     public const int TransformationsPerRound = 5;
 
     /// <summary>Maximum candidate attempts per parameter set (substitution, permutation, rotation, matrix).</summary>
-    public const int MaxCandidateAttempts = 128;
+    public const int MaxCandidateAttempts = ProfileParts.MaxCandidateAttempts;
 
     /// <summary>Maximum seeds <see cref="GenerateFresh()"/> tries when a deterministic bound is exhausted.</summary>
     public const int MaxFreshSeedAttempts = 4;
@@ -103,34 +103,15 @@ public static class CipherProfileGenerator
         Span<byte> permutation = stackalloc byte[16];
         Span<byte> rotation = stackalloc byte[4];
         Span<byte> matrix = stackalloc byte[16];
-        Span<byte> order = stackalloc byte[3];
 
         for (var round = 0; round < RoundCount; round++)
         {
             // A to D in this fixed order, then E (type order). Bytes are consumed in exactly this order.
-            subRej += DrawPermutation(source, table, 256, "s");
-            permRej += DrawPermutation(source, permutation, 16, "p");
-            rotRej += DrawRotation(source, rotation);
-            matRej += DrawMatrix(source, matrix);
-            order[0] = (byte)TransformationType.PermuteBytes;
-            order[1] = (byte)TransformationType.RotateWords32;
-            order[2] = (byte)TransformationType.MixColumnsGf256;
-            BoundedSampler.Shuffle(source, order);
-
-            var descriptors = new TransformationDescriptor[TransformationsPerRound];
-            descriptors[0] = new TransformationDescriptor(TransformationType.XorRoundKey, []);
-            descriptors[1] = new TransformationDescriptor(TransformationType.SubstituteBytes, table);
-            for (var k = 0; k < 3; k++)
-            {
-                descriptors[2 + k] = (TransformationType)order[k] switch
-                {
-                    TransformationType.PermuteBytes => new TransformationDescriptor(TransformationType.PermuteBytes, permutation),
-                    TransformationType.RotateWords32 => new TransformationDescriptor(TransformationType.RotateWords32, rotation),
-                    _ => new TransformationDescriptor(TransformationType.MixColumnsGf256, matrix),
-                };
-            }
-
-            rounds[round] = new RoundDefinition(descriptors);
+            subRej += ProfileParts.DrawPermutation(source, table, 256, "s");
+            permRej += ProfileParts.DrawPermutation(source, permutation, 16, "p");
+            rotRej += ProfileParts.DrawRotation(source, rotation);
+            matRej += ProfileParts.DrawMatrix(source, matrix);
+            rounds[round] = ProfileParts.AssembleRound(source, table, permutation, rotation, matrix);
         }
 
         var profile = new CipherProfile(Version, seedSnapshot, rounds);
@@ -143,61 +124,6 @@ public static class CipherProfileGenerator
             source.BlocksProduced,
             source.BytesConsumed);
         return profile;
-    }
-
-    private static int DrawPermutation(IByteSource source, Span<byte> destination, int size, string kind)
-    {
-        for (var attempt = 0; attempt < MaxCandidateAttempts; attempt++)
-        {
-            for (var i = 0; i < size; i++)
-            {
-                destination[i] = (byte)i;
-            }
-
-            BoundedSampler.Shuffle(source, destination[..size]);
-            if (ProfileValidator.CheckPermutation(destination[..size], size, kind) is null)
-            {
-                return attempt;
-            }
-        }
-
-        throw new ProfileGenerationException(ProfileGenerationFailure.CandidateCapExceeded);
-    }
-
-    private static int DrawRotation(IByteSource source, Span<byte> destination)
-    {
-        for (var attempt = 0; attempt < MaxCandidateAttempts; attempt++)
-        {
-            for (var i = 0; i < 4; i++)
-            {
-                destination[i] = (byte)BoundedSampler.Sample(source, 32);
-            }
-
-            if (ProfileValidator.CheckRotations(destination, "r") is null)
-            {
-                return attempt;
-            }
-        }
-
-        throw new ProfileGenerationException(ProfileGenerationFailure.CandidateCapExceeded);
-    }
-
-    private static int DrawMatrix(IByteSource source, Span<byte> destination)
-    {
-        for (var attempt = 0; attempt < MaxCandidateAttempts; attempt++)
-        {
-            for (var i = 0; i < 16; i++)
-            {
-                destination[i] = source.Next();
-            }
-
-            if (ProfileValidator.CheckMatrix(destination, "m") is null)
-            {
-                return attempt;
-            }
-        }
-
-        throw new ProfileGenerationException(ProfileGenerationFailure.CandidateCapExceeded);
     }
 
     private static void RequireSeedLength(ReadOnlySpan<byte> seed)

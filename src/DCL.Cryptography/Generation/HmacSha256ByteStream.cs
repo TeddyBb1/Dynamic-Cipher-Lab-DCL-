@@ -5,7 +5,7 @@ using System.Text;
 namespace DCL.Cryptography.Generation;
 
 /// <summary>
-/// The generator V1 byte stream: block <c>c</c> is <c>HMAC-SHA256(key = seed, data = ASCII("DCL-128/v1/profile") || UInt32BE(c) || 0x01)</c>;
+/// The generator byte stream, parameterised by its domain-separation label (V1: <c>DCL-128/v1/profile</c>, V2: <c>DCL-128/v2/profile</c>): block <c>c</c> is <c>HMAC-SHA256(key = seed, data = ASCII("DCL-128/v1/profile") || UInt32BE(c) || 0x01)</c>;
 /// blocks are concatenated and consumed from the start. Each block equals a single-block HKDF-Expand with the seed as PRK; this is not a
 /// continuous RFC 5869 expansion. The counter starts at 0, is never wrapped, and at most 65,536 blocks are produced. Each instance owns its state.
 /// </summary>
@@ -14,20 +14,31 @@ internal sealed class HmacSha256ByteStream : IByteSource
     /// <summary>The domain-separation label, ASCII, without terminator.</summary>
     internal static ReadOnlySpan<byte> Label => "DCL-128/v1/profile"u8;
 
+    /// <summary>The generator V2 domain-separation label, ASCII, without terminator.</summary>
+    internal static ReadOnlySpan<byte> LabelV2 => "DCL-128/v2/profile"u8;
+
     /// <summary>The maximum number of 32-byte blocks one stream may produce.</summary>
     internal const int MaxBlocks = 65_536;
 
     private const int BlockSize = 32;
     private readonly byte[] _seed;
+    private readonly byte[] _label;
     private readonly int _maxBlocks;
     private readonly byte[] _block = new byte[BlockSize];
     private int _position = BlockSize;
     private int _counter;
 
     internal HmacSha256ByteStream(byte[] seedSnapshot, int maxBlocks = MaxBlocks)
+        : this(seedSnapshot, Label, maxBlocks)
+    {
+    }
+
+    internal HmacSha256ByteStream(byte[] seedSnapshot, ReadOnlySpan<byte> label, int maxBlocks = MaxBlocks)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxBlocks, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(label.Length, 64);
         _seed = seedSnapshot;
+        _label = label.ToArray();
         _maxBlocks = maxBlocks;
     }
 
@@ -46,7 +57,7 @@ internal sealed class HmacSha256ByteStream : IByteSource
                 throw new ProfileGenerationException(ProfileGenerationFailure.ByteStreamExhausted);
             }
 
-            ComputeBlock(_seed, (uint)_counter, _block);
+            ComputeBlock(_seed, _label, (uint)_counter, _block);
             _counter++;
             _position = 0;
         }
@@ -55,13 +66,17 @@ internal sealed class HmacSha256ByteStream : IByteSource
         return _block[_position++];
     }
 
-    /// <summary>Computes block <paramref name="counter"/> for <paramref name="seed"/>.</summary>
-    internal static void ComputeBlock(ReadOnlySpan<byte> seed, uint counter, Span<byte> destination)
+    /// <summary>Computes V1 block <paramref name="counter"/> for <paramref name="seed"/>.</summary>
+    internal static void ComputeBlock(ReadOnlySpan<byte> seed, uint counter, Span<byte> destination) =>
+        ComputeBlock(seed, Label, counter, destination);
+
+    /// <summary>Computes block <paramref name="counter"/> of the stream named by <paramref name="label"/> for <paramref name="seed"/>.</summary>
+    internal static void ComputeBlock(ReadOnlySpan<byte> seed, ReadOnlySpan<byte> label, uint counter, Span<byte> destination)
     {
-        Span<byte> data = stackalloc byte[18 + 4 + 1];
-        Label.CopyTo(data);
-        BinaryPrimitives.WriteUInt32BigEndian(data.Slice(18, 4), counter);
-        data[22] = 0x01;
+        Span<byte> data = stackalloc byte[label.Length + 4 + 1];
+        label.CopyTo(data);
+        BinaryPrimitives.WriteUInt32BigEndian(data.Slice(label.Length, 4), counter);
+        data[label.Length + 4] = 0x01;
         if (HMACSHA256.HashData(seed, data, destination) != BlockSize)
         {
             throw new InvalidOperationException("Unexpected HMAC length.");

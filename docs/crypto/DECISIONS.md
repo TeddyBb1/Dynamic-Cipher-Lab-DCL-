@@ -187,3 +187,41 @@ All decisions below are **Accepted** for M01 on 2026-12-17. A later decision tha
 **Context.** External audit D-06: constructors validated a caller-owned span and copied afterwards.
 
 **Decision.** Constructors check the length, take a private snapshot, validate that snapshot and derive inverse tables and matrices from it, so validation and execution use the same captured values. Mutation of the caller's memory during the copy is unsupported.
+
+---
+
+*Entries 022 to 025 were added in M04 (2026-12-18).*
+
+## ADR-022: Shared parameter draws extracted from generator V1
+
+**Context.** Generator version 2 repeats steps B to E and the round layout of version 1.
+
+**Decision.** The permutation, rotation and mixing-matrix draws and the round assembly moved unchanged into the internal `ProfileParts`, used by both generators. `CipherProfileGenerator` keeps its public API and constants. `HmacSha256ByteStream` takes the label as a parameter (V1 default).
+
+**Consequences.** + No duplicated draw logic. − A change in `ProfileParts` affects both versions; the three V1 vectors, the V1 external distributions and the 1,000-seed fingerprint comparison with the independent V1 oracle guard against that.
+
+## ADR-023: Generator V2 uses affine-equivalent AES S-boxes without metric-based rejection
+
+**Context.** Random permutations have differential uniformity 10 to 18 and nonlinearity 80 to 98 (M04 study); a rejection loop on observed delta or NL would need many candidates and would make the output depend on an analysis routine.
+
+**Decision.** `S(x) = B(AES(A(x) XOR u)) XOR v` with invertible `A`, `B` drawn by a bounded rank check on 8 raw bytes. The only rejection is invertibility. The invariants follow from affine equivalence.
+
+**Consequences.** + delta 4, NL 112, degree 7 by construction. − The construction is not new, it ranges only over the affine-equivalence class of one S-box, fixed points are uncontrolled, and the tables are known to be AES-equivalent to an attacker. No security claim.
+
+## ADR-024: SBoxAnalyzer is internal research code with a naive test oracle
+
+**Decision.** `SBoxAnalyzer` (DDT, Walsh by fast transform, LAT, nonlinearity, Moebius degree, fixed points, cycles) is internal and separate from the pipeline and the validator. The straightforward implementation used to cross-check it lives only in the test project, and a Python oracle repeats the metrics over the full study.
+
+## ADR-025: Supported generator versions are 0, 1 and 2; labels prove nothing
+
+**Decision.** `ProfileLimits.SupportedGeneratorVersions` becomes `[0, 1, 2]`. Decoding stays structural. `MatchesGeneratedProfile` of each generator is the only provenance check, and each returns false for the other version's label.
+
+## ADR-026: Explicit zeroing of stackalloc buffers that are read before written (finding D-08)
+
+**Context.** The external M04 audit found that `SBoxAnalyzer.IsBijective` and `SBoxAnalyzer.CycleLengths` allocated `Span<bool> seen = stackalloc bool[Size]` and read it before writing it. C# does not guarantee zero-initialised `stackalloc` memory (for example under `[SkipLocalsInit]`, or with a different compiler setting or runtime).
+
+**Classification.** Portability and correctness defect (undefined input state), not a defect of any published result: the independent external reproduction confirmed every M04 experimental output (2,256 profile fingerprints, 18,048 table fingerprints, 2,048 holdout S-box metrics, zero discrepancies). On the current runtime the buffers happened to be zero.
+
+**Decision.** `seen.Clear()` after both allocations. All other `stackalloc` sites were reviewed for read-before-write: the validator buffer was already cleared; `DifferentialUniformity` clears per row; the Walsh, Moebius, HMAC-input, permutation, rotation, matrix, order, rows, rank and inversion buffers are fully written before any read. No other change was justified.
+
+**Regression coverage.** Behavioural tests on a deliberately dirtied stack, plus a source-level guard that every `stackalloc bool` is cleared on the next line and that the number of such sites is exactly three. Honest limitation: on the default runtime the behavioural tests also pass without the fix (the runtime zeroes locals); only the source-level guard fails without it, which was verified by removing the fix.

@@ -213,19 +213,20 @@ public sealed class ProfileValidatorTests
     }
 
     [Fact]
-    public void V14_supported_generator_versions_are_exactly_0_and_1()
+    public void V14_supported_generator_versions_are_exactly_0_1_and_2()
     {
-        Assert.Equal(new ushort[] { 0, 1 }, ProfileLimits.SupportedGeneratorVersions.ToArray());
+        Assert.Equal(new ushort[] { 0, 1, 2 }, ProfileLimits.SupportedGeneratorVersions.ToArray());
         Assert.Equal(11, (int)ProfileValidationErrorCode.UnsupportedGeneratorVersion);
 
         var round = TestProfiles.Round(TestProfiles.Xor());
         Assert.True(Validate(new CipherProfile(0, [], round)).IsValid);
         Assert.True(Validate(new CipherProfile(1, TestProfiles.Seed(), round)).IsValid);
+        Assert.True(Validate(new CipherProfile(2, TestProfiles.Seed(), round)).IsValid);
     }
 
     [Theory]
-    [InlineData((ushort)2)]
     [InlineData((ushort)3)]
+    [InlineData((ushort)4)]
     [InlineData((ushort)255)]
     [InlineData((ushort)256)]
     [InlineData(ushort.MaxValue)]
@@ -244,7 +245,7 @@ public sealed class ProfileValidatorTests
     {
         var round = TestProfiles.Round(TestProfiles.Xor());
 
-        var actual = Validate(new CipherProfile(2, [], round)).Errors.Select(e => $"{e.Code}@{e.Path}").ToArray();
+        var actual = Validate(new CipherProfile(3, [], round)).Errors.Select(e => $"{e.Code}@{e.Path}").ToArray();
 
         Assert.Equal(["UnsupportedGeneratorVersion@generatorVersion", "InvalidSeedLength@seed"], actual);
     }

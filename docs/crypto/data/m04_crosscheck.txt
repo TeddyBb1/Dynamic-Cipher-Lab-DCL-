@@ -1,0 +1,3 @@
+﻿profiles compared: 2256, mismatches: 0
+V1 S-boxes compared: 8000 (python rows 8000), mismatches: 0
+V2 S-boxes compared: 8000 (python rows 8000), mismatches: 0

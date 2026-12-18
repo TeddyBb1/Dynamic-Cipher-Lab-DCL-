@@ -9,6 +9,6 @@ public enum ProfileGenerationFailure
     /// <summary>A bounded draw rejected its maximum number of consecutive bytes (1,024; see the specification).</summary>
     SamplingExhausted = 2,
 
-    /// <summary>A parameter set was rejected <see cref="CipherProfileGenerator.MaxCandidateAttempts"/> times in a row.</summary>
+    /// <summary>A parameter set was rejected <see cref="CipherProfileGenerator.MaxCandidateAttempts"/> times in a row (version 2 also applies the same cap to its binary matrices A and B).</summary>
     CandidateCapExceeded = 3,
 }

@@ -249,7 +249,7 @@ public sealed class MalformedInputTests
     }
 
     [Theory]
-    [InlineData((ushort)2)]
+    [InlineData((ushort)3)]
     [InlineData(ushort.MaxValue)]
     public void S6_unknown_generator_version_is_a_validation_error_on_deserialize_and_serialize(ushort version)
     {

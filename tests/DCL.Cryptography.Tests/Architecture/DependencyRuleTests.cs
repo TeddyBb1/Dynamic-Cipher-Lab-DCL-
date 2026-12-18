@@ -78,7 +78,7 @@ public sealed class DependencyRuleTests
     {
         // Dependency direction: Transformations -> (Domain, Validation, Mathematics, Abstractions); never the reverse.
         const string upper = "DCL.Cryptography.Transformations";
-        var lower = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Mathematics", "DCL.Cryptography.Abstractions", "DCL.Cryptography.Generation" };
+        var lower = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Mathematics", "DCL.Cryptography.Abstractions", "DCL.Cryptography.Generation", "DCL.Cryptography.Analysis" };
         const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
             | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
 
@@ -116,10 +116,10 @@ public sealed class DependencyRuleTests
     }
 
     [Fact]
-    public void A7_the_generation_namespace_exposes_only_the_generator_its_exception_and_failure_enum()
+    public void A7_the_generation_namespace_exposes_only_the_generators_their_exception_and_failure_enum()
     {
         var names = Library.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Generation").Select(t => t.Name).Order().ToArray();
-        Assert.Equal(new[] { "CipherProfileGenerator", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
+        Assert.Equal(new[] { "CipherProfileGenerator", "CipherProfileGeneratorV2", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.IByteSource")!.IsPublic);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.HmacSha256ByteStream")!.IsPublic);
     }

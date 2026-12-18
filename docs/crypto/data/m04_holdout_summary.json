@@ -1,0 +1,132 @@
+{
+  "study": "holdout",
+  "seed_count": 128,
+  "seed_commands": [
+    "cd tests/DCL.Cryptography.Tests",
+    "$env:DCL_RUN_M04_EXPERIMENTS=\u00271\u0027; $env:DCL_M04_OUT=(Resolve-Path ../../docs/crypto/data).Path",
+    "dotnet test -c Release --filter-method \u0022*Holdout_128*\u0022"
+  ],
+  "v1": {
+    "profiles": 128,
+    "sboxes": 1024,
+    "not_bijective": 0,
+    "differential_uniformity": {
+      "0010": 408,
+      "0012": 553,
+      "0014": 60,
+      "0016": 3
+    },
+    "nonlinearity": {
+      "0082": 2,
+      "0084": 2,
+      "0086": 12,
+      "0088": 36,
+      "0090": 138,
+      "0092": 331,
+      "0094": 390,
+      "0096": 112,
+      "0098": 1
+    },
+    "algebraic_degree": {
+      "0007": 1024
+    },
+    "fixed_points": {
+      "0000": 380,
+      "0001": 380,
+      "0002": 202,
+      "0003": 51,
+      "0004": 9,
+      "0005": 2
+    },
+    "sboxes_with_delta_le_4_and_nl_ge_112": 0,
+    "worst_differential_uniformity": 16,
+    "distinct_substitution_tables": 1024,
+    "distinct_descriptor_sequences_without_seed": 128,
+    "distinct_full_fingerprints": 128,
+    "distinct_order_signatures": 128,
+    "serialized_size_bytes": [
+      2505
+    ],
+    "rejections_total": {
+      "substitution": 0,
+      "permutation": 0,
+      "rotation": 0,
+      "matrix": 6
+    },
+    "max_candidate_rejections_single_draw_bound": 128,
+    "stream_blocks_max": 92,
+    "stream_blocks_mean": 89.74,
+    "generate_latency": {
+      "count": 128,
+      "mean_us": 347.9,
+      "median_us": 344.1,
+      "p95_us": 389.5,
+      "max_us": 484.8
+    },
+    "analysis_latency_per_sbox": {
+      "count": 1024,
+      "mean_us": 1042.4,
+      "median_us": 900.9,
+      "p95_us": 1735,
+      "max_us": 3743.6
+    },
+    "roundtrip_failures": 0
+  },
+  "v2": {
+    "profiles": 128,
+    "sboxes": 1024,
+    "not_bijective": 0,
+    "differential_uniformity": {
+      "0004": 1024
+    },
+    "nonlinearity": {
+      "0112": 1024
+    },
+    "algebraic_degree": {
+      "0007": 1024
+    },
+    "fixed_points": {
+      "0000": 403,
+      "0001": 358,
+      "0002": 178,
+      "0003": 69,
+      "0004": 12,
+      "0005": 3,
+      "0006": 1
+    },
+    "sboxes_with_delta_le_4_and_nl_ge_112": 1024,
+    "worst_differential_uniformity": 4,
+    "distinct_substitution_tables": 1024,
+    "distinct_descriptor_sequences_without_seed": 128,
+    "distinct_full_fingerprints": 128,
+    "distinct_order_signatures": 128,
+    "serialized_size_bytes": [
+      2505
+    ],
+    "rejections_total": {
+      "permutation": 0,
+      "rotation": 0,
+      "mixing_matrix": 5,
+      "binary_matrix_a": 2422,
+      "binary_matrix_b": 2430
+    },
+    "max_candidate_rejections_single_draw_bound": 128,
+    "stream_blocks_max": 34,
+    "stream_blocks_mean": 23.8,
+    "generate_latency": {
+      "count": 128,
+      "mean_us": 394.7,
+      "median_us": 390.1,
+      "p95_us": 436.7,
+      "max_us": 544.6
+    },
+    "analysis_latency_per_sbox": {
+      "count": 1024,
+      "mean_us": 904,
+      "median_us": 897.4,
+      "p95_us": 950.9,
+      "max_us": 1104.3
+    },
+    "roundtrip_failures": 0
+  }
+}

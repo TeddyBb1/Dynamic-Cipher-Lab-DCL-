@@ -1,0 +1,4 @@
+control,bijective,delta,nl,degree,fixed_points,cycle_count
+aes,1,4,112,7,0,5
+identity,1,256,0,1,256,256
+identity_swap_0_1,1,256,0,7,254,255

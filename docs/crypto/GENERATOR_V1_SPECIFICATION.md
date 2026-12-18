@@ -96,4 +96,4 @@ Experimental, unaudited. Eight rounds are a baseline, not a security claim. No q
 
 ## 11. Versioning policy
 
-Output for a given version and seed is frozen forever; stored profiles never depend on the generator (ADR-003). Any change to the label, counter encoding, sampling, shuffle, step order, round count, filters or caps is a new generator version with its own label (`DCL-128/v2/profile`), its own vectors, and the old version stays available for reproduction. `ProfileLimits.SupportedGeneratorVersions` lists 0 and 1.
+Output for a given version and seed is frozen forever (the supported generator versions are now 0, 1 and 2; version 2 is specified in `GENERATOR_V2_SPECIFICATION.md`); stored profiles never depend on the generator (ADR-003). Any change to the label, counter encoding, sampling, shuffle, step order, round count, filters or caps is a new generator version with its own label (`DCL-128/v2/profile`), its own vectors, and the old version stays available for reproduction. `ProfileLimits.SupportedGeneratorVersions` lists 0 and 1.
