@@ -21,6 +21,10 @@ All decisions below are **Accepted** for M01 on 2026-12-17. A later decision tha
 | [015](#adr-015-experimental-pipeline-is-a-composition-not-an-engine) | Experimental pipeline is a composition, not an engine (M02) |
 | [016](#adr-016-extended-harness-and-oracle-based-verification) | Extended harness and oracle-based verification (M02) |
 | [017](#adr-017-profile-size-terminology) | Profile size terminology (M02) |
+| [018](#adr-018-deterministic-generator-v1-from-an-hmac-sha256-stream) | Deterministic generator V1 from an HMAC-SHA256 stream (M03) |
+| [019](#adr-019-generator-bounds-and-explicit-failure) | Generator bounds and explicit failure (M03) |
+| [020](#adr-020-static-generator-api-and-explicit-provenance-check) | Static generator API and explicit provenance check (M03) |
+| [021](#adr-021-snapshot-then-validate-in-transformation-constructors) | Snapshot, then validate, in transformation constructors (M03) |
 
 ---
 
@@ -157,3 +161,29 @@ All decisions below are **Accepted** for M01 on 2026-12-17. A later decision tha
 ## ADR-017: Profile size terminology
 
 **Decision.** *Maximum structurally decodable size* is 66,377 bytes (`CanonicalProfileFormat.MaxEncodedBytes`). *Maximum semantically valid size* under catalogue v1 is 66,121 bytes, because a valid profile needs one `XorRoundKey` (3 bytes) in place of a 259-byte descriptor. DCLP v1 is unchanged. Documents use these two terms.
+
+---
+
+*Entries 018 to 021 were added in M03 (2026-12-18).*
+
+## ADR-018: Deterministic generator V1 from an HMAC-SHA256 stream
+
+**Context.** Profiles are explicit data (ADR-003); the generator only has to be reproducible from a recorded seed on any platform.
+
+**Decision.** Generator version 1 draws bytes from `HMAC-SHA256(seed, "DCL-128/v1/profile" || UInt32BE(counter) || 0x01)`, consumes them sequentially, samples with rejection (no modulo bias), shuffles with Fisher-Yates, and emits 8 rounds of 5 descriptors in a fixed generation order. The full specification is [GENERATOR_V1_SPECIFICATION.md](GENERATOR_V1_SPECIFICATION.md); it is frozen and verified by external reference vectors. No quality filter is applied (M04, M05). The seed is public and is never used as a key.
+
+**Consequences.** + Cross-platform exact reproducibility using BCL primitives only. + A seed records a profile compactly. − Distinct seeds do not guarantee distinct profiles or distinct effective functions. − Any behavioural change needs generator version 2.
+
+## ADR-019: Generator bounds and explicit failure
+
+**Decision.** At most 65,536 stream blocks per call (the counter never wraps), 1,024 bytes per bounded draw, and 128 candidates per parameter set. Exhaustion throws `ProfileGenerationException` with a reason; there is no silent fallback profile. `GenerateFresh` retries with a new random seed (at most 4 seeds) only on such deterministic exhaustion.
+
+## ADR-020: Static generator API and explicit provenance check
+
+**Decision.** `CipherProfileGenerator` is a static class (pure function, no state, no configuration, so no DI registration or interface). `MatchesGeneratedProfile` regenerates from the profile's own seed and compares; decoding never calls it, and version 1 in a stored profile is not proof of origin. The byte-source seam is internal and used by tests only; validation always runs on the result.
+
+## ADR-021: Snapshot, then validate, in transformation constructors
+
+**Context.** External audit D-06: constructors validated a caller-owned span and copied afterwards.
+
+**Decision.** Constructors check the length, take a private snapshot, validate that snapshot and derive inverse tables and matrices from it, so validation and execution use the same captured values. Mutation of the caller's memory during the copy is unsupported.

@@ -172,7 +172,7 @@ These items are open. Nothing in this draft or in the library defines them, and 
 | :--- | :--- | :--- |
 | Key schedule | How the 16-byte subkeys `K[0..n-1]` are produced from a key. [SECURITY_MODEL.md](SECURITY_MODEL.md) section 4 reserves an HKDF-SHA256 label for the transform subkey and leaves its length to this specification. The relation between the number of `XorRoundKey` descriptors and the subkey material is not defined. | M06, M07 |
 | Round composition | Which transformations a round contains, in which order, how many rounds, and whether a nonlinear and a linear layer are mandatory. The catalogue permits any order and combination within the limits. | M03 to M06 |
-| Profile generator | The deterministic algorithm that maps a generator version and a seed to a profile. [SECURITY_MODEL.md](SECURITY_MODEL.md) section 9 describes a design intent (HKDF-Expand stream, rejection sampling, Fisher-Yates); it is not implemented or frozen. | M03 |
+| Profile generator | Specified and frozen for generator version 1 in [GENERATOR_V1_SPECIFICATION.md](GENERATOR_V1_SPECIFICATION.md) (HMAC-SHA256 stream, rejection sampling, Fisher-Yates). Later versions are new specifications. | M03 (done) |
 | Acceptance filters | Thresholds for substitution tables and mixing layers beyond bijectivity (hypotheses H1 to H3) | M04, M05 |
 | Key derivation | Master key handling and subkey labels beyond the draft labels in the security model | M07 |
 | Mode of operation and padding | How data longer than one 16-byte block is processed, how the last block is padded, and any chaining or counter construction. A block transformation alone, applied block by block, is not a secure way to encrypt data and is not proposed here. | M06 |

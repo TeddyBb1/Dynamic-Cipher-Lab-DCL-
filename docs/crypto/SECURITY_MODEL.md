@@ -177,7 +177,7 @@ Parsing rules:
 
 - Every security-relevant random value (seed, salt, nonce, instance id, test keys) comes from `System.Security.Cryptography.RandomNumberGenerator` (`Fill`, `GetBytes`, `GetInt32`).
 - `System.Random` is prohibited in the library (analyzer CA5394 enabled as an error).
-- Profile generation must be reproducible across platforms and .NET versions, so it uses a specified byte stream rather than any runtime PRNG: HKDF-Expand-SHA256 with the seed as PRK input and `info = "DCL-128/v1/profile" ‖ counter`. Integer sampling uses rejection sampling (no modulo bias); permutations use Fisher–Yates over that stream.
+- (Implemented in M03 as generator version 1; see GENERATOR_V1_SPECIFICATION.md. The seed is public and is never a key.) Profile generation must be reproducible across platforms and .NET versions, so it uses a specified byte stream rather than any runtime PRNG: HKDF-Expand-SHA256 with the seed as PRK input and `info = "DCL-128/v1/profile" ‖ counter`. Integer sampling uses rejection sampling (no modulo bias); permutations use Fisher–Yates over that stream.
 
 ## 10. Profile determinism and seed secrecy
 

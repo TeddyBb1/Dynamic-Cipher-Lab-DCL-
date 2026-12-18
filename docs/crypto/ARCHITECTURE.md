@@ -12,7 +12,7 @@ M01 delivers the foundation that every later milestone builds on. It contains **
 | In M01 | Not in M01 (milestone that adds it) |
 | :--- | :--- |
 | Cipher profile domain model (immutable, value equality) | Transformation implementations (M02, delivered) |
-| Transformation catalogue v1: type codes, parameter shapes, normative semantics | Profile generator from a seed (M03) |
+| Transformation catalogue v1: type codes, parameter shapes, normative semantics | Profile generator from a seed (M03, delivered; see 6b) |
 | Profile validator with an aggregate result | Pipeline / experimental engine (experimental composition in M02; full engine later) |
 | Canonical binary profile encoding (DCLP v1) and fingerprint | Key derivation and subkeys (M06/M07, per SECURITY_MODEL.md) |
 | `IReversibleTransformation` contract | Standard AEAD wrapper, Protected mode (M07) |
@@ -166,6 +166,10 @@ Type codes are append-only: a code is never reused or renumbered, and once a rel
 ## 6a. Transformation implementations (M02)
 
 The namespace `DCL.Cryptography.Transformations` holds the five implementations of `IReversibleTransformation` and the experimental pipeline. It depends on Domain, Validation (the rule functions), Mathematics (`Gf256`) and Abstractions; none of these depends on it (enforced by `DependencyRuleTests` A5). The pipeline lives in the same namespace as the steps it composes; it is experimental and may move. Details: [TRANSFORMATION_CATALOGUE.md](TRANSFORMATION_CATALOGUE.md). The component diagram in section 4 predates M02 and shows these as later milestones; the paragraph above is authoritative.
+
+## 6b. Profile generator V1 (M03)
+
+`DCL.Cryptography.Generation` holds the deterministic generator (`CipherProfileGenerator`, internal `HmacSha256ByteStream`, `BoundedSampler`). It depends on Domain, Validation (rule functions) and Mathematics, never on Serialization or Transformations, and nothing below it depends on it (`DependencyRuleTests` A5, A7, A8). It produces explicit profiles; decoding and validation never run it (ADR-003). Specification: [GENERATOR_V1_SPECIFICATION.md](GENERATOR_V1_SPECIFICATION.md). The generator is a static pure function and is not registered in DI.
 
 ## 7. Limits
 

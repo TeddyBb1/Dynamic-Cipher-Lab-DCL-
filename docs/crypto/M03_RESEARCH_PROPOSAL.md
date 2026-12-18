@@ -1,4 +1,4 @@
-# M03 research proposal: deterministic profile generation (proposal only, nothing implemented)
+# M03 research proposal: deterministic profile generation (historical proposal; implemented as generator V1, see GENERATOR_V1_SPECIFICATION.md)
 
 ## Goal
 Define a deterministic generator `G(version, seed) → CipherProfile` so that the same public 32-byte seed always yields the same valid profile, while the profile stays explicit data (ADR-003): decryption never runs `G`.

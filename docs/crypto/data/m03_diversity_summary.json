@@ -1,0 +1,121 @@
+{
+  "study": "DCL-M03-study-v1",
+  "seeds": 1000,
+  "generatorVersion": 1,
+  "serializedBytes": [
+    2505
+  ],
+  "distinctSeeds": 1000,
+  "distinctCanonicalFingerprints": 1000,
+  "distinctDescriptorSequencesExcludingSeed": 1000,
+  "distinctOrderSignatures": 999,
+  "possibleOrderSignatures": 1679616,
+  "linearLayerOrderByRound": {
+    "round0": {
+      "234": 154,
+      "243": 178,
+      "324": 174,
+      "342": 170,
+      "423": 158,
+      "432": 166
+    },
+    "round1": {
+      "234": 155,
+      "243": 171,
+      "324": 165,
+      "342": 154,
+      "423": 174,
+      "432": 181
+    },
+    "round2": {
+      "234": 158,
+      "243": 141,
+      "324": 178,
+      "342": 189,
+      "423": 166,
+      "432": 168
+    },
+    "round3": {
+      "234": 141,
+      "243": 203,
+      "324": 156,
+      "342": 174,
+      "423": 156,
+      "432": 170
+    },
+    "round4": {
+      "234": 166,
+      "243": 159,
+      "324": 171,
+      "342": 189,
+      "423": 166,
+      "432": 149
+    },
+    "round5": {
+      "234": 156,
+      "243": 186,
+      "324": 159,
+      "342": 172,
+      "423": 141,
+      "432": 186
+    },
+    "round6": {
+      "234": 178,
+      "243": 173,
+      "324": 158,
+      "342": 165,
+      "423": 155,
+      "432": 171
+    },
+    "round7": {
+      "234": 170,
+      "243": 197,
+      "324": 139,
+      "342": 174,
+      "423": 168,
+      "432": 152
+    }
+  },
+  "distinctParameterEncodings": {
+    "substitution": {
+      "total": 8000,
+      "distinct": 8000
+    },
+    "permutation": {
+      "total": 8000,
+      "distinct": 8000
+    },
+    "rotation": {
+      "total": 8000,
+      "distinct": 7974
+    },
+    "matrix": {
+      "total": 8000,
+      "distinct": 8000
+    }
+  },
+  "rejections": {
+    "substitution": 0,
+    "permutation": 0,
+    "rotation": 0,
+    "matrix": 28
+  },
+  "streamBlocksTotal": 89792,
+  "streamBytesConsumedTotal": 2857485,
+  "meanBlocksPerProfile": 89.792,
+  "latencyMicroseconds": {
+    "min": 143,
+    "median": 184.2,
+    "mean": 242.01529999999985,
+    "p95": 464.3,
+    "max": 6476.5
+  },
+  "environment": {
+    "runtime": ".NET 10.0.12",
+    "os": "Microsoft Windows 10.0.26200",
+    "architecture": "X64",
+    "processorCount": 20,
+    "configuration": "Release"
+  },
+  "procedure": "One warm-up of 20 generations, then Stopwatch around each CipherProfileGenerator.Generate call on its own thread-local state; latency excludes serialization and pipeline checks."
+}

@@ -24,7 +24,7 @@ public sealed class DependencyRuleTests
     [Fact]
     public void A2_public_types_are_sealed_static_abstract_exception_base_or_enums()
     {
-        var namespaces = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization" };
+        var namespaces = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Generation" };
         var types = Library.GetExportedTypes().Where(t => t.Namespace is not null && namespaces.Contains(t.Namespace)).ToList();
         Assert.NotEmpty(types);
 
@@ -78,7 +78,7 @@ public sealed class DependencyRuleTests
     {
         // Dependency direction: Transformations -> (Domain, Validation, Mathematics, Abstractions); never the reverse.
         const string upper = "DCL.Cryptography.Transformations";
-        var lower = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Mathematics", "DCL.Cryptography.Abstractions" };
+        var lower = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Mathematics", "DCL.Cryptography.Abstractions", "DCL.Cryptography.Generation" };
         const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
             | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
 
@@ -113,5 +113,30 @@ public sealed class DependencyRuleTests
         Assert.Equal(
             new[] { "ExperimentalTransformationPipeline", "MixColumnsGf256Transformation", "PermuteBytesTransformation", "RotateWords32Transformation", "SubstituteBytesTransformation", "XorRoundKeyTransformation" }.Order().ToArray(),
             names);
+    }
+
+    [Fact]
+    public void A7_the_generation_namespace_exposes_only_the_generator_its_exception_and_failure_enum()
+    {
+        var names = Library.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Generation").Select(t => t.Name).Order().ToArray();
+        Assert.Equal(new[] { "CipherProfileGenerator", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
+        Assert.False(Library.GetType("DCL.Cryptography.Generation.IByteSource")!.IsPublic);
+        Assert.False(Library.GetType("DCL.Cryptography.Generation.HmacSha256ByteStream")!.IsPublic);
+    }
+
+    [Fact]
+    public void A8_generation_signatures_fields_and_locals_do_not_mention_serialization_or_transformations()
+    {
+        var generation = Library.GetTypes().Where(t => t.Namespace == "DCL.Cryptography.Generation").ToList();
+        Assert.NotEmpty(generation);
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
+            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+        foreach (var type in generation)
+        {
+            var used = type.GetFields(all).Select(f => f.FieldType)
+                .Concat(type.GetMethods(all).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)))
+                .Concat(type.GetMethods(all).SelectMany(m => m.GetMethodBody()?.LocalVariables.Select(l => l.LocalType) ?? []));
+            Assert.DoesNotContain(used.SelectMany(Flatten), u => u.Namespace is "DCL.Cryptography.Transformations" or "DCL.Cryptography.Serialization");
+        }
     }
 }

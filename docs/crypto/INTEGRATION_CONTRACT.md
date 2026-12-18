@@ -20,6 +20,7 @@ This document lists what you may depend on from `DCL.Cryptography` today, and wh
 | Register services in DI | Yes: `AddDclCryptography()` | Configuration options |
 | Generate a profile from a seed | No | M03 |
 | Run transformations on a 16-byte block | Yes, experimental (M02) | |
+| Generate a profile from a seed | Yes, experimental (M03) | |
 | Encrypt files or streams | No | M06 |
 | Encrypt or decrypt a file | No | M06, M07 |
 | `.dcl` container | No | M08 |
@@ -124,6 +125,17 @@ It registers `ProfileValidator` and `CipherProfileSerializer` as singletons with
 
 Invalid constructor input throws `ArgumentException`; a wrong state length throws `ArgumentException` before any byte changes; use after `Dispose` throws `ObjectDisposedException`. Subkeys are supplied by the caller (synthetic in M02); there is no key schedule, mode, padding or file encryption. Do not present this as encryption.
 
+### 3.8 Generator: `DCL.Cryptography.Generation` (M03, experimental)
+
+| Member | Purpose |
+| :--- | :--- |
+| `CipherProfileGenerator.Generate(ReadOnlySpan<byte> seed)` | Deterministic profile (version 1) from a public 32-byte seed; 2,505 bytes when serialized |
+| `CipherProfileGenerator.GenerateFresh()` | Same, with a fresh random seed; the profile carries the seed |
+| `CipherProfileGenerator.MatchesGeneratedProfile(CipherProfile)` | Explicit provenance comparison; never required for decoding |
+| `ProfileGenerationException` (`Failure`) | A fixed bound was exhausted |
+
+The seed and the profile are public; do not treat either as a secret or derive keys from them. Record the seed to reproduce a profile; do not assume distinct seeds give distinct effective transformations. Eight subkeys of 16 bytes must still be supplied separately to build a pipeline.
+
 ## 4. Behaviour you can rely on
 
 | Behaviour | Detail |
@@ -218,14 +230,14 @@ dotnet test -c Release
 
 From the repository root, `dotnet test` does not work with this layout (the Microsoft.Testing.Platform opt-in lives in the test folder's `global.json`, so the root invocation falls back to VSTest and fails with `MSB1001: Unknown switch --project`). Two supported root-level alternatives exist: `dotnet run --project tests/DCL.Cryptography.Tests -c Release`, or the script `scripts/test-crypto.ps1`, which restores, builds in Release and runs the tests from the test folder.
 
-What the tests cover (test files under `tests/DCL.Cryptography.Tests`): domain model, catalogue, GF(2^8) arithmetic, validator, serializer with golden vectors, malformed input, the reversibility harness (checked against test doubles), DI registration, and the dependency rule (the library references only `System.*` and the DI abstractions).
+What the tests cover (test files under `tests/DCL.Cryptography.Tests`): domain model, catalogue, GF(2^8) arithmetic, validator, serializer with golden vectors, malformed input, the reversibility harness (checked against test doubles), DI registration, and the dependency rule (the library references only `System.*` and the DI abstractions), the transformations, the pipeline, the generator (reference vectors, byte stream, sampler, rejection paths, diversity study) and the architecture rules. Experiment data export: `DCL_M03_EXPORT_DIR=<dir> dotnet test -c Release --filter-class "*DiversityStudyTests"`.
 
 ## 8. Deferred: what will change the contract
 
 | Milestone | Addition | Effect on you |
 | :--- | :--- | :--- |
 | M02 | Transformation implementations (delivered) | Library gains types that implement `IReversibleTransformation` |
-| M03 | Profile generator | Profiles can be produced from a 32-byte seed; version 0 stays reserved for manual profiles |
+| M03 | Profile generator (delivered) | Profiles can be produced from a 32-byte seed; version 0 stays reserved for manual profiles |
 | M06 | DCL-128 engine | First data-processing API, Experimental only, unprotected |
 | M07 | Key management and AEAD | Protected mode; key handling rules in [SECURITY_MODEL.md](SECURITY_MODEL.md) section 4 apply to your code that supplies keys |
 | M08 | `.dcl` container | Stored format, size limits and a single decryption-failure outcome |
