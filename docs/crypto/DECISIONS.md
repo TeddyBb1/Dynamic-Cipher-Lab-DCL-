@@ -1,0 +1,121 @@
+# DCL-128 cryptographic engine: decision log
+
+All decisions below are **Accepted** for M01 on 2026-12-17. A later decision that replaces one is added as a new entry and marks the old one "Superseded by ADR-NNN". See [ARCHITECTURE.md](ARCHITECTURE.md) for the resulting design.
+
+| ADR | Decision |
+| :--- | :--- |
+| [001](#adr-001-one-standalone-class-library) | One standalone class library, `DCL.Cryptography` |
+| [002](#adr-002-m01-scope-contains-no-cipher) | M01 scope contains no cipher |
+| [003](#adr-003-profiles-are-explicit-data-seeds-are-provenance) | Profiles are explicit data; seeds are provenance |
+| [004](#adr-004-validation-checks-correctness-and-bounds-analysis-measures-quality) | Validation checks correctness and bounds; analysis measures quality |
+| [005](#adr-005-immutable-sealed-classes-with-structural-equality) | Immutable sealed classes with structural equality |
+| [006](#adr-006-canonical-binary-encoding-dclp-v1-with-hard-limits) | Canonical binary encoding DCLP v1 with hard limits |
+| [007](#adr-007-closed-append-only-transformation-catalogue) | Closed, append-only transformation catalogue |
+| [008](#adr-008-interfaces-only-where-they-pay) | Interfaces only where they pay |
+| [009](#adr-009-error-policy) | Error policy |
+| [010](#adr-010-block-transformation-contract) | Block transformation contract |
+| [011](#adr-011-test-strategy-and-dependencies) | Test strategy and dependencies |
+
+---
+
+## ADR-001: One standalone class library
+
+**Context.** The engine must be independent of MVC, HTTP, EF Core, Docker and UI (R6), and must be testable in isolation. The README's planned layout puts cryptography inside `DCL.Infrastructure`, next to EF Core and storage.
+
+**Options.** (a) A folder in `DCL.Infrastructure`. (b) **One `DCL.Cryptography` class library.** (c) Several crypto projects (domain, engine, AEAD).
+
+**Decision.** (b). `src/DCL.Cryptography` (`net10.0`) with `tests/DCL.Cryptography.Tests`. It references no DCL project; its only package is `Microsoft.Extensions.DependencyInjection.Abstractions`. Distributed by project reference, not as a NuGet package. Option (a) was rejected because it couples the engine to persistence and hosting dependencies. Option (c) was rejected because no requirement needs separate deployment or ownership.
+
+**Consequences.** + The engine builds and tests without the web stack; a test enforces the reference rule. + The dependency direction is Infrastructure → Cryptography, never the reverse. − The README layout needs one line added for the new project. − Splitting later (for example, isolating AEAD) means moving namespaces; this is cheap while the library is small.
+
+## ADR-002: M01 scope contains no cipher
+
+**Context.** M01 is "Foundation and Architecture". A placeholder or simplified cipher would be mistaken for the engine and would fix an API before its behaviour is understood.
+
+**Decision.** M01 delivers the domain model, the catalogue with its normative semantics, validation, canonical serialization with a fingerprint, the `IReversibleTransformation` contract, a reversibility test harness and DI registration. It delivers no transformation implementation, generator, pipeline, key derivation, AEAD or container.
+
+**Consequences.** + Everything shipped in M01 is final, tested code. + M02 implements transformations against a fixed contract and an existing harness. − Until M02, nothing can encrypt. − The harness is proven only against test doubles.
+
+## ADR-003: Profiles are explicit data; seeds are provenance
+
+**Context.** A profile must be reproducible (R5) and recoverable at decryption. Two designs are possible: store only the generator version and seed and regenerate the profile, or store the profile itself.
+
+**Options.** (a) Seed-only reconstruction. (b) **Explicit profile, with generator version and seed recorded for provenance.**
+
+**Decision.** (b). A `CipherProfile` contains every transformation and its parameters. Validation, serialization and (later) decryption never run the generator. Reproducibility is a tested property of the generator: regenerating from the recorded version and seed must give the same fingerprint. Option (a) was rejected because decryption would depend on every historical generator version forever, and a generator bug or change would make existing files undecryptable.
+
+**Consequences.** + The generator can evolve or be replaced without breaking stored data. + A profile can be validated on its own, so it is self-checking. + Manual profiles (`GeneratorVersion = 0`) support ablation experiments. − Containers grow by the profile size (typically under 2 KB, at most 66,377 bytes). − A larger parsed input crosses the trust boundary; ADR-006 bounds it. − Profiles must never contain key material, because they are public.
+
+## ADR-004: Validation checks correctness and bounds; analysis measures quality
+
+**Context.** A validator could reject only broken profiles, or also profiles it considers weak (non-MDS matrices, S-boxes with poor differential uniformity).
+
+**Decision.** The validator enforces exactly two kinds of rules: (1) correctness: each descriptor is a known, non-identity bijection with well-formed parameters, the seed matches the generator version, and at least one key-mixing step exists; (2) bounds: the limits in ARCHITECTURE.md §7. Quality criteria are measured by the Analysis Lab and never cause rejection. The validator returns every error, in a fixed order, as a `ProfileValidationResult`; it does not stop at the first error. Constructors only check that values are representable (not null, not default); all other rules live in the validator, the single place where rules are defined. `Serialize`, `Deserialize` and (later) pipeline construction validate and fail closed.
+
+**Consequences.** + One rule set, testable on its own. + Research can study weak configurations deliberately. − Code can construct an invalid profile in memory; it cannot serialize or execute one. − The "no identity transformation" rule is a correctness choice: a descriptor that does nothing misrepresents the profile.
+
+## ADR-005: Immutable sealed classes with structural equality
+
+**Context.** Profiles are shared across threads and used as identity (fingerprints, test vectors). C# records compare `ImmutableArray<T>` by reference, and a `with` expression can bypass constructor checks on `init` properties.
+
+**Decision.** `CipherProfile`, `RoundDefinition` and `TransformationDescriptor` are sealed classes with get-only properties of type `ImmutableArray<T>`. Constructors take `ReadOnlySpan<T>` (with `params` for sequences) and always copy. Each implements `IEquatable<T>` with element-wise equality and a hash code cached at construction. Plain value objects without sequences (`ProfileValidationError`) are sealed records.
+
+**Consequences.** + Thread-safe, tamper-proof after construction, correct equality. − Hand-written equality code (covered by tests). − One copy per construction, which is negligible at these sizes.
+
+## ADR-006: Canonical binary encoding DCLP v1 with hard limits
+
+**Context.** A profile needs exactly one byte form for storage, AEAD associated data, fingerprints and golden test vectors (R4), and parsing must be bounded (R7).
+
+**Options.** (a) JSON: several valid encodings per profile (whitespace, ordering, number forms). (b) Protobuf or MessagePack: an added dependency, and not canonical by default. (c) **A custom length-prefixed binary layout.**
+
+**Decision.** (c), DCLP v1 as specified in ARCHITECTURE.md §8: magic, format version, big-endian integers, no optional fields, trailing data rejected. Inputs longer than 66,377 bytes are rejected before parsing. Each count and length is checked against its limit before any allocation. The fingerprint is the lowercase hexadecimal SHA-256 of the encoding. A JSON view for the UI, if needed, belongs to the web layer and is never used as identity.
+
+**Consequences.** + `Serialize(Deserialize(b)) == b` for every accepted `b`, and the reverse round trip holds too. + No dependency. − A custom parser must be fuzz-tested (the test plan includes prefix and bit-flip sweeps). − Changing the layout means a new format version.
+
+## ADR-007: Closed, append-only transformation catalogue
+
+**Context.** Profiles must stay decodable as the library evolves (R9), and the engine must never load or generate code.
+
+**Decision.** `TransformationType` is a `byte` enum: `Unspecified = 0` (always invalid), `SubstituteBytes = 1`, `PermuteBytes = 2`, `RotateWords32 = 3`, `MixColumnsGf256 = 4`, `XorRoundKey = 5`. Their semantics are normative (ARCHITECTURE.md §6). Codes are append-only and never reused. Before the first release that writes containers, semantics may still be corrected in place; after it, a behaviour change requires a new code. Unknown codes are rejected, never skipped. There is no plug-in loading and no reflection.
+
+**Consequences.** + An old reader fails closed on a new profile and never misinterprets it. + Each type has a written bijectivity argument. − Adding a transformation is a library release, which is intended for a bounded research engine.
+
+## ADR-008: Interfaces only where they pay
+
+**Context.** The README promises focused interfaces and dependency injection. An interface with one implementation and no planned second one adds indirection without enabling substitution or testing.
+
+**Decision.** M01 has one interface, `IReversibleTransformation` (five implementations planned for M02). `ProfileValidator` and `CipherProfileSerializer` are stateless sealed classes, registered as singletons. `IProfileValidator`, `ICipherProfileSerializer`, `CipherProfileVersion` and `CipherConfiguration` are dropped. `IProfileGenerator`, `IExperimentalCipherEngine` and `IAuthenticatedEncryptionService` are deferred until a second implementation or an external boundary exists (ARCHITECTURE.md §12). `AddDclCryptography()` uses `TryAdd`, so calling it twice is harmless.
+
+**Consequences.** + Less surface to keep stable and document. + The application layer can still inject the concrete services. − Introducing an interface later is a small refactor; this is accepted.
+
+## ADR-009: Error policy
+
+**Context.** Callers must tell misuse, malformed input and rule violations apart, and errors must not leak data.
+
+**Decision.** Misuse throws standard argument exceptions. Validation returns `ProfileValidationResult`. Malformed bytes throw `ProfileFormatException` (code and offset). Rule violations at a boundary throw `InvalidProfileException` (with the result). Both derive from the abstract `DclCryptographyException`. Messages contain codes, paths and offsets only. The library has no logging dependency. Decode never throws any other exception type for any input.
+
+**Consequences.** + Callers can catch one base type at the boundary. + A fuzz test can assert the exception-type guarantee. − The container (M03) must still collapse all failures into one uniform outcome, as SECURITY_MODEL.md requires.
+
+## ADR-010: Block transformation contract
+
+**Context.** M02 needs one contract for every transformation, usable from the pipeline, the harness and analysis without allocation.
+
+**Decision.** `IReversibleTransformation { void Forward(Span<byte> state); void Inverse(Span<byte> state); }` operates in place on exactly 16 bytes (any other length throws `ArgumentException`). It is deterministic, never fails for a 16-byte input, allocates nothing per call, and is immutable and thread-safe after construction. The contract requires `Inverse(Forward(x)) = x` and `Forward(Inverse(x)) = x` for every state. Implementations that hold subkeys do not own them: the pipeline that derives the subkeys owns their lifetime and zeroization.
+
+**Consequences.** + Minimal interface; type information stays in the descriptor. + Allocation-free hot path. − Constant-time execution is not part of the contract (accepted research non-goal).
+
+## ADR-011: Test strategy and dependencies
+
+**Context.** Correctness is the main product of M01, and dependencies must stay minimal (R8).
+
+**Decision.** xUnit v3 only, plus the test SDK and `Microsoft.Extensions.DependencyInjection` for the registration test. Property tests use a seeded, reproducible harness instead of FsCheck. Assertions use xUnit's own (FluentAssertions v8 is no longer free for all uses). Golden vectors freeze the encoding. A reference test checks that the library depends only on `System.*` and the DI abstractions.
+
+**Consequences.** + Reproducible failures (the seed and sample index are reported). + No license risk. − Sampled tests are evidence, not proof; the proof obligations are the bijectivity arguments in ARCHITECTURE.md §6.
+
+## ADR-012: One set of profile limits and explicit profile transport
+
+**Context.** An earlier draft of SECURITY_MODEL.md allowed 1 to 16 transformations per round and an 8 KiB profile, with the profile regenerated from the seed. The implemented format (ADR-003, ADR-006) allows 1 to 8 transformations per round, carries every parameter explicitly and has a maximum encoding of 66,377 bytes. An 8 KiB cap would reject profiles that the per-field limits permit (one substitution table alone takes 259 bytes).
+
+**Decision.** The limits in `ProfileLimits` and `CanonicalProfileFormat` are the single source of truth: 1 to 32 rounds, 1 to 8 transformations per round, at most 256 parameter bytes per descriptor, at most 66,377 encoded bytes. SECURITY_MODEL.md section 6 is aligned to them. Only generator versions listed in `ProfileLimits.SupportedGeneratorVersions` are accepted. The container budgets the profile block separately from its fixed header.
+
+**Consequences.** + No document contradicts the code. + The stricter per-field limits keep the 256-transformation bound implicit. − A container must accommodate a profile block of up to 66,377 bytes.
