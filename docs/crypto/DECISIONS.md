@@ -212,7 +212,7 @@ All decisions below are **Accepted** for M01 on 2026-12-17. A later decision tha
 
 **Decision.** `SBoxAnalyzer` (DDT, Walsh by fast transform, LAT, nonlinearity, Moebius degree, fixed points, cycles) is internal and separate from the pipeline and the validator. The straightforward implementation used to cross-check it lives only in the test project, and a Python oracle repeats the metrics over the full study.
 
-## ADR-025: Supported generator versions are 0, 1 and 2; labels prove nothing
+## ADR-025: Supported generator versions are 0, 1 and 2; labels prove nothing (superseded by ADR-030, which adds version 3)
 
 **Decision.** `ProfileLimits.SupportedGeneratorVersions` becomes `[0, 1, 2]`. Decoding stays structural. `MatchesGeneratedProfile` of each generator is the only provenance check, and each returns false for the other version's label.
 
@@ -225,3 +225,39 @@ All decisions below are **Accepted** for M01 on 2026-12-17. A later decision tha
 **Decision.** `seen.Clear()` after both allocations. All other `stackalloc` sites were reviewed for read-before-write: the validator buffer was already cleared; `DifferentialUniformity` clears per row; the Walsh, Moebius, HMAC-input, permutation, rotation, matrix, order, rows, rank and inversion buffers are fully written before any read. No other change was justified.
 
 **Regression coverage.** Behavioural tests on a deliberately dirtied stack, plus a source-level guard that every `stackalloc bool` is cleared on the next line and that the number of such sites is exactly three. Honest limitation: on the default runtime the behavioural tests also pass without the fix (the runtime zeroes locals); only the source-level guard fails without it, which was verified by removing the fix.
+
+---
+
+*Entries 027 to 031 were added in M05 (2026-12-18).*
+
+## ADR-027: Generator V3 is V2 with a Cauchy mixing matrix and its own stream label
+
+**Decision.** V3 reuses steps A, B, C and E of V2 unchanged and replaces step D (the mixing matrix) by a Cauchy matrix `1 / (x_i XOR y_j)` over eight distinct elements chosen by a partial forward Fisher-Yates shuffle (eight `Sample(256 - i)` draws). Label `DCL-128/v3/profile`, generator version 3, DCLP format version 1 and profile size 2,505 bytes unchanged. V1 and V2 stay frozen; the only edit to V2 source is the visibility of `DrawInvertibleMatrix` (`private` to `internal`), guarded by the V1/V2 vectors and fingerprints.
+
+**Why.** Every square submatrix of a Cauchy matrix is non-singular (self-contained proof in the specification), so MDS holds with no rejection and a fixed byte budget; this avoids making generation depend on an analysis routine (compare the research comparison in M05_RESEARCH_RESULTS.md).
+
+**Consequences.** + 100 % MDS by construction. − The matrix space is the Cauchy family (about 2^55.8 matrices), publicly structured; V3 is experimental and is not claimed to be more secure than AES.
+
+## ADR-028: Exact diffusion analysis is internal research code, separated from the cipher
+
+**Decision.** `Gf256Matrix`, `DiffusionAnalyzer` and `BinaryLinearMap128` are `internal`, in the `Analysis` namespace, not called by encryption, decryption, decoding or validation. The branch number uses the support-rank criterion (240 pairs for a 4x4 matrix), MDS uses all 69 minors (Laplace), so two different algorithms must agree; a third method (all vectors of weight at most 2 for `M` and `M^-1`) lives in the tests. Singular matrices: branch numbers throw `ArgumentException`; rank, submatrices and `IsMds` are defined (`IsMds` is false).
+
+## ADR-029: The whole 128-bit round layer is analysed from the real transformations
+
+**Decision.** The 128x128 binary matrix is built by applying the actual `Forward` of the profile's stages in the profile's order to the 128 one-bit states (bit index `8 * byte + bit`). The exact byte-weight branch number is searched with the binary support-rank criterion up to a cap; a result at the cap is reported as a lower bound `cap + 1`. Single-byte minima are reported only as upper bounds. A two-round active-S-box lower bound is stated only as the proved lemma (`a_r + a_{r+1} >= B(L_r)`); the AES wide-trail guarantee is not used.
+
+## ADR-030: A decoded V3 label is not provenance; V3 validation stays structural
+
+**Decision.** `ProfileLimits.SupportedGeneratorVersions` becomes `[0, 1, 2, 3]`. The validator does not check MDS or any quality property for V3 (that would add an analysis dependency to deserialization); `CipherProfileGeneratorV3.MatchesGeneratedProfile` regenerates from the seed and is the only provenance check, and each `MatchesGeneratedProfile` returns false for the other versions' labels.
+
+## ADR-031: Independent oracle, external vectors and mutation tests are first-class deliverables
+
+**Decision.** The external V3 vectors and the V1/V2/V3 distributions are asserted in tests and never used by analysis code; a self-contained Python oracle (generator, branch numbers by three methods, whole-round layers) reproduces them, and `crosscheck_m05.py` compares the C# and Python profile fingerprints, all mixing matrices with their branch numbers, the V3 S-box metrics and the whole-round results of the seeds both sides computed (0 discrepancies); the matrix-method comparison and the V1/V2 S-box and rejection statistics are not cross-checked; the oracle, the C# code and the specification come from one project team, so agreement shows consistency with the specification, not that the specification is right; a mutation runner (`run_mutations_m05.py`) counts a mutation as detected only if it builds, the tests run and at least one test fails.
+
+## Review corrections (M05)
+
+The mathematical review asked for the A/B bit convention, the DCLP parameter layout and the redraw semantics of rejected candidates to be written in the specification, for the proof of the Cauchy lemma to avoid residues, and for the capped-search lower bound to be stated in the multi-round bound; all were applied.
+
+## ADR-032: The analysis namespace sits above Transformations (clarifies ADR-028 and ADR-029)
+
+**Decision.** `DCL.Cryptography.Analysis` is removed from the "lower layers" of architecture test A5: `BinaryLinearMap128.FromRound` constructs the real transformation stages in order to analyse them. The reverse direction is enforced by the new test A8: no type outside `Analysis` references an `Analysis` type in a signature, field or local. **Limit.** Both tests inspect typed signatures and locals, not every call in the IL; the absence of any other user was also confirmed by a grep of `src/`. V3 deliberately calls the frozen V2 `DrawInvertibleMatrix` (made `internal`); moving the shared draws into `ProfileParts` is deferred to a later refactor protected by the frozen vectors.

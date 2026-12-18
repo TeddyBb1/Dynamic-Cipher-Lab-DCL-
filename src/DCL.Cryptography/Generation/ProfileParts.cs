@@ -4,7 +4,7 @@ using DCL.Cryptography.Validation;
 namespace DCL.Cryptography.Generation;
 
 /// <summary>
-/// Parameter draws and round assembly shared by generator versions 1 and 2 (steps B to E and the round layout). The byte-consumption order is part of each
+/// Parameter draws and round assembly shared by generator versions 1, 2 and 3 (steps B, C, D and E and the round layout; version 3 shares all of it except step D, which it replaces by the Cauchy matrix). The byte-consumption order is part of each
 /// version's frozen specification; regression vectors prove that extracting these members changed nothing for version 1.
 /// </summary>
 internal static class ProfileParts

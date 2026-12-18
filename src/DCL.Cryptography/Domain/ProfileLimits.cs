@@ -27,8 +27,8 @@ public static class ProfileLimits
     /// <summary>Generator version that marks a manually built profile without a seed.</summary>
     public const ushort ManualGeneratorVersion = 0;
 
-    /// <summary>Generator versions this library accepts: 0 (manual), 1 and 2. Any other version is rejected by the validator.</summary>
-    public static ReadOnlySpan<ushort> SupportedGeneratorVersions => [0, 1, 2];
+    /// <summary>Generator versions this library accepts: 0 (manual), 1, 2 and 3. Any other version is rejected by the validator.</summary>
+    public static ReadOnlySpan<ushort> SupportedGeneratorVersions => [0, 1, 2, 3];
 
     /// <summary>Returns <see langword="true"/> if <paramref name="generatorVersion"/> is listed in <see cref="SupportedGeneratorVersions"/>.</summary>
     /// <param name="generatorVersion">The generator version to check.</param>

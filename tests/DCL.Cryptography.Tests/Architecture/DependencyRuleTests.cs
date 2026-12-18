@@ -78,7 +78,7 @@ public sealed class DependencyRuleTests
     {
         // Dependency direction: Transformations -> (Domain, Validation, Mathematics, Abstractions); never the reverse.
         const string upper = "DCL.Cryptography.Transformations";
-        var lower = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Mathematics", "DCL.Cryptography.Abstractions", "DCL.Cryptography.Generation", "DCL.Cryptography.Analysis" };
+        var lower = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Mathematics", "DCL.Cryptography.Abstractions", "DCL.Cryptography.Generation" };
         const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
             | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
 
@@ -91,6 +91,27 @@ public sealed class DependencyRuleTests
             var locals = type.GetMethods(all).Concat<System.Reflection.MethodBase>(type.GetConstructors(all))
                 .SelectMany(m => m.GetMethodBody()?.LocalVariables.Select(l => l.LocalType) ?? []);
             Assert.DoesNotContain(used.Concat(locals).SelectMany(Flatten), u => u.Namespace == upper);
+        }
+    }
+
+    [Fact]
+    public void A8_nothing_outside_the_analysis_namespace_depends_on_it()
+    {
+        // ADR-028: the research analysis sits above Transformations (it builds the real stages to analyse them, ADR-029) and is never used by encryption, decoding, validation or generation.
+        // Like A5 this inspects signatures, fields and locals; a plain call without a typed local is covered by the source review (a grep of src/ finds no other user).
+        const string analysis = "DCL.Cryptography.Analysis";
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
+            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+
+        foreach (var type in Library.GetTypes().Where(t => t.Namespace != analysis))
+        {
+            var used = type.GetFields(all).Select(f => f.FieldType)
+                .Concat(type.GetProperties(all).Select(p => p.PropertyType))
+                .Concat(type.GetMethods(all).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)))
+                .Concat(type.GetConstructors(all).SelectMany(c => c.GetParameters().Select(p => p.ParameterType)));
+            var locals = type.GetMethods(all).Concat<System.Reflection.MethodBase>(type.GetConstructors(all))
+                .SelectMany(m => m.GetMethodBody()?.LocalVariables.Select(l => l.LocalType) ?? []);
+            Assert.DoesNotContain(used.Concat(locals).SelectMany(Flatten), u => u.Namespace == analysis);
         }
     }
 
@@ -119,7 +140,7 @@ public sealed class DependencyRuleTests
     public void A7_the_generation_namespace_exposes_only_the_generators_their_exception_and_failure_enum()
     {
         var names = Library.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Generation").Select(t => t.Name).Order().ToArray();
-        Assert.Equal(new[] { "CipherProfileGenerator", "CipherProfileGeneratorV2", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
+        Assert.Equal(new[] { "CipherProfileGenerator", "CipherProfileGeneratorV2", "CipherProfileGeneratorV3", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.IByteSource")!.IsPublic);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.HmacSha256ByteStream")!.IsPublic);
     }

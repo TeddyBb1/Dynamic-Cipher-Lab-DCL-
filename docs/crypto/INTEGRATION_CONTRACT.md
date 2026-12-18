@@ -132,9 +132,10 @@ Invalid constructor input throws `ArgumentException`; a wrong state length throw
 | `CipherProfileGenerator.Generate(ReadOnlySpan<byte> seed)` | Deterministic profile (version 1) from a public 32-byte seed; 2,505 bytes when serialized |
 | `CipherProfileGenerator.GenerateFresh()` | Same, with a fresh random seed; the profile carries the seed |
 | `CipherProfileGenerator.MatchesGeneratedProfile(CipherProfile)` | Explicit provenance comparison; never required for decoding |
+| `CipherProfileGeneratorV2` / `CipherProfileGeneratorV3` (`Generate`, `GenerateFresh`, `MatchesGeneratedProfile`) | Experimental versions 2 (affine AES S-boxes) and 3 (V2 plus Cauchy MDS mixing matrices); same 2,505-byte format. Supported generator versions are `[0, 1, 2, 3]` |
 | `ProfileGenerationException` (`Failure`) | A fixed bound was exhausted |
 
-The seed and the profile are public; do not treat either as a secret or derive keys from them. Record the seed to reproduce a profile; do not assume distinct seeds give distinct effective transformations. Eight subkeys of 16 bytes must still be supplied separately to build a pipeline.
+**Provenance:** a generator-version label (1, 2 or 3) inside a decoded profile is not proof of origin or quality; the validator checks structure only (for example it accepts any invertible mixing matrix under a version 3 label). Call the matching version's `MatchesGeneratedProfile` before relying on any property of a profile (for V3: Cauchy/MDS matrices). The seed and the profile are public; do not treat either as a secret or derive keys from them. Record the seed to reproduce a profile; do not assume distinct seeds give distinct effective transformations. Eight subkeys of 16 bytes must still be supplied separately to build a pipeline.
 
 ## 4. Behaviour you can rely on
 

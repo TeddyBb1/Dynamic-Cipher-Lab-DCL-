@@ -83,7 +83,7 @@ A profile is explicit, public data. It holds no key material.
 
 | Field | Type | Rule |
 | :--- | :--- | :--- |
-| Generator version | `ushort` | 0 marks a manual profile (no seed). 1 and 2 name generator versions 1 (M03) and 2 (M04). The validator accepts only 0, 1 and 2 (`ProfileLimits.SupportedGeneratorVersions`); any other value is rejected, although the DCLP v1 decoder can still read any `ushort`. |
+| Generator version | `ushort` | 0 marks a manual profile (no seed). 1, 2 and 3 name generator versions 1 (M03), 2 (M04) and 3 (M05). The validator accepts only 0, 1, 2 and 3 (`ProfileLimits.SupportedGeneratorVersions`); any other value is rejected, although the DCLP v1 decoder can still read any `ushort`. |
 | Seed | bytes | 0 bytes if the generator version is 0, otherwise exactly 32 bytes |
 | Rounds | ordered list | 1 to 32 rounds |
 | Round | ordered list of transformation descriptors | 1 to 8 descriptors |

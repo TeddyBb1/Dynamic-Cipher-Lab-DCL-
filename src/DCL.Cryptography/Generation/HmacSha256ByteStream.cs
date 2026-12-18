@@ -5,7 +5,7 @@ using System.Text;
 namespace DCL.Cryptography.Generation;
 
 /// <summary>
-/// The generator byte stream, parameterised by its domain-separation label (V1: <c>DCL-128/v1/profile</c>, V2: <c>DCL-128/v2/profile</c>): block <c>c</c> is <c>HMAC-SHA256(key = seed, data = ASCII("DCL-128/v1/profile") || UInt32BE(c) || 0x01)</c>;
+/// The generator byte stream, parameterised by its domain-separation label (V1: <c>DCL-128/v1/profile</c>, V2: <c>DCL-128/v2/profile</c>, V3: <c>DCL-128/v3/profile</c>): block <c>c</c> is <c>HMAC-SHA256(key = seed, data = ASCII(label) || UInt32BE(c) || 0x01)</c>;
 /// blocks are concatenated and consumed from the start. Each block equals a single-block HKDF-Expand with the seed as PRK; this is not a
 /// continuous RFC 5869 expansion. The counter starts at 0, is never wrapped, and at most 65,536 blocks are produced. Each instance owns its state.
 /// </summary>
@@ -16,6 +16,9 @@ internal sealed class HmacSha256ByteStream : IByteSource
 
     /// <summary>The generator V2 domain-separation label, ASCII, without terminator.</summary>
     internal static ReadOnlySpan<byte> LabelV2 => "DCL-128/v2/profile"u8;
+
+    /// <summary>The generator V3 domain-separation label, ASCII, without terminator.</summary>
+    internal static ReadOnlySpan<byte> LabelV3 => "DCL-128/v3/profile"u8;
 
     /// <summary>The maximum number of 32-byte blocks one stream may produce.</summary>
     internal const int MaxBlocks = 65_536;

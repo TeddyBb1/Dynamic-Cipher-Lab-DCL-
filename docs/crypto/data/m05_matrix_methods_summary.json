@@ -1,0 +1,72 @@
+{
+  "cauchy": {
+    "matrices": 8000,
+    "cap_exhausted": 0,
+    "mds_count": 8000,
+    "branch_number_differential": {
+      "0005": 8000
+    },
+    "branch_number_linear": {
+      "0005": 8000
+    },
+    "mean_attempts": 1,
+    "max_attempts": 1,
+    "mean_bytes_per_matrix": 8.119,
+    "latency": {
+      "count": 8000,
+      "mean_us": 9.1,
+      "median_us": 8.2,
+      "p95_us": 17.9,
+      "max_us": 714.8
+    },
+    "rejection_rate_of_candidates": 0
+  },
+  "unconstrained_invertible": {
+    "matrices": 8000,
+    "cap_exhausted": 0,
+    "mds_count": 6113,
+    "branch_number_differential": {
+      "0003": 11,
+      "0004": 1876,
+      "0005": 6113
+    },
+    "branch_number_linear": {
+      "0003": 5,
+      "0004": 1882,
+      "0005": 6113
+    },
+    "mean_attempts": 1.003,
+    "max_attempts": 2,
+    "mean_bytes_per_matrix": 16.048,
+    "latency": {
+      "count": 8000,
+      "mean_us": 74.2,
+      "median_us": 21.1,
+      "p95_us": 42.4,
+      "max_us": 48057.2
+    },
+    "rejection_rate_of_candidates": 0.002991
+  },
+  "bounded_mds_filter": {
+    "matrices": 8000,
+    "cap_exhausted": 0,
+    "mds_count": 8000,
+    "branch_number_differential": {
+      "0005": 8000
+    },
+    "branch_number_linear": {
+      "0005": 8000
+    },
+    "mean_attempts": 1.3234,
+    "max_attempts": 7,
+    "mean_bytes_per_matrix": 21.174,
+    "latency": {
+      "count": 8000,
+      "mean_us": 183.3,
+      "median_us": 45.1,
+      "p95_us": 156.8,
+      "max_us": 63648.9
+    },
+    "rejection_rate_of_candidates": 0.244356
+  }
+}

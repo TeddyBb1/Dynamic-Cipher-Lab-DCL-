@@ -126,7 +126,7 @@ public static class CipherProfileGeneratorV2
     }
 
     /// <summary>Draws 8-byte candidates until one has rank 8 (identity is accepted); at most <see cref="MaxCandidateAttempts"/> candidates. Returns the rejected count.</summary>
-    private static int DrawInvertibleMatrix(IByteSource source, out BinaryMatrix8 matrix)
+    internal static int DrawInvertibleMatrix(IByteSource source, out BinaryMatrix8 matrix)
     {
         Span<byte> rows = stackalloc byte[BinaryMatrix8.Size];
         for (var attempt = 0; attempt < MaxCandidateAttempts; attempt++)

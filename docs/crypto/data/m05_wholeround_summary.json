@@ -1,0 +1,72 @@
+{
+  "cap": 5,
+  "sampled_seeds": 10,
+  "pair_count_up_to_cap": 229056,
+  "v1": {
+    "all_layers_invertible": true,
+    "exact_branch_differential_distribution": {
+      "0003": 4,
+      "0004": 75,
+      "0005": 1
+    },
+    "exact_branch_linear_distribution": {
+      "0003": 10,
+      "0004": 69,
+      "0005": 1
+    },
+    "results_that_are_only_lower_bounds": 0,
+    "first_round_with_full_potential_byte_dependency": {
+      "0003": 6,
+      "0004": 3,
+      "0005": 1
+    },
+    "sound_active_sbox_lower_bound_8_rounds_differential": {
+      "0015": 2,
+      "0016": 7,
+      "0017": 1
+    }
+  },
+  "v2": {
+    "all_layers_invertible": true,
+    "exact_branch_differential_distribution": {
+      "0003": 12,
+      "0004": 67,
+      "0005": 1
+    },
+    "exact_branch_linear_distribution": {
+      "0003": 16,
+      "0004": 64
+    },
+    "results_that_are_only_lower_bounds": 0,
+    "first_round_with_full_potential_byte_dependency": {
+      "0003": 4,
+      "0004": 6
+    },
+    "sound_active_sbox_lower_bound_8_rounds_differential": {
+      "0014": 1,
+      "0015": 2,
+      "0016": 7
+    }
+  },
+  "v3": {
+    "all_layers_invertible": true,
+    "exact_branch_differential_distribution": {
+      "0003": 3,
+      "0004": 77
+    },
+    "exact_branch_linear_distribution": {
+      "0003": 1,
+      "0004": 79
+    },
+    "results_that_are_only_lower_bounds": 0,
+    "first_round_with_full_potential_byte_dependency": {
+      "0003": 4,
+      "0004": 5,
+      "0005": 1
+    },
+    "sound_active_sbox_lower_bound_8_rounds_differential": {
+      "0015": 3,
+      "0016": 7
+    }
+  }
+}
