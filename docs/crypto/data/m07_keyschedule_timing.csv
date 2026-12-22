@@ -1,0 +1,6 @@
+operation,reps,median_us,min_us,max_us
+"DeriveAeadKey (K_A, HKDF Extract+Expand)",2001,1.000,0.900,10.200
+"DeriveTransformKey (K_T, HKDF Extract+Expand)",2001,1.100,0.900,14.500
+"DeriveRoundKeys n=8 (8 HKDF-Expand)",2001,5.200,4.700,44.600
+"DeriveIv (1 HKDF-Expand)",2001,0.800,0.700,53.600
+"full mode-2 schedule (K_A, K_T, 8 round keys, IV)",2001,8.000,7.400,1746.800

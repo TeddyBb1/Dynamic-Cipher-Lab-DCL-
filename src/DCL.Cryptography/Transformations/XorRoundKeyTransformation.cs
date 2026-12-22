@@ -13,8 +13,8 @@ namespace DCL.Cryptography.Transformations;
 /// immutable and thread-safe. No subkey byte appears in exception messages or <see cref="ToString"/>.
 /// </para>
 /// <para>
-/// Limitation of managed memory: the garbage collector may have relocated the array before it is zeroed, leaving stale copies that this class
-/// cannot erase, and the JIT may keep subkey bytes in registers or stack slots. Zeroization is best-effort, not a guarantee.
+/// Limitation of managed memory: the private copy is a pinned array (since M07), so the garbage collector does not relocate it; the caller's buffer, the
+/// JIT (registers, stack slots) and the OS (paging) can still hold subkey bytes that this class cannot erase. Zeroization is best-effort, not a guarantee.
 /// </para>
 /// </summary>
 public sealed class XorRoundKeyTransformation : IReversibleTransformation, IDisposable
@@ -33,7 +33,8 @@ public sealed class XorRoundKeyTransformation : IReversibleTransformation, IDisp
             throw new ArgumentException($"The subkey must have exactly 16 bytes; found {subkey.Length}.", nameof(subkey));
         }
 
-        _subkey = subkey.ToArray();
+        _subkey = GC.AllocateArray<byte>(ProfileLimits.BlockSizeBytes, pinned: true); // pinned (M07 review F4): the GC never moves it, so zeroing on Dispose reaches the only copy
+        subkey.CopyTo(_subkey);
     }
 
     /// <inheritdoc />

@@ -24,7 +24,7 @@ public sealed class DependencyRuleTests
     [Fact]
     public void A2_public_types_are_sealed_static_abstract_exception_base_or_enums()
     {
-        var namespaces = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Generation" };
+        var namespaces = new[] { "DCL.Cryptography.Domain", "DCL.Cryptography.Validation", "DCL.Cryptography.Serialization", "DCL.Cryptography.Generation", "DCL.Cryptography.Encryption" };
         var types = Library.GetExportedTypes().Where(t => t.Namespace is not null && namespaces.Contains(t.Namespace)).ToList();
         Assert.NotEmpty(types);
 
@@ -143,6 +143,48 @@ public sealed class DependencyRuleTests
         Assert.Equal(new[] { "CipherProfileGenerator", "CipherProfileGeneratorV2", "CipherProfileGeneratorV3", "CipherProfileGeneratorV4", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.IByteSource")!.IsPublic);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.HmacSha256ByteStream")!.IsPublic);
+    }
+
+    [Fact]
+    public void A9_the_encryption_namespace_exposes_only_the_documented_public_types_and_key_management_none()
+    {
+        var names = Library.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Encryption").Select(t => t.Name).Order().ToArray();
+        Assert.Equal(
+            new[] { "AeadAlgorithm", "DclEnvelope", "DclMode", "DecryptionFailedException", "DecryptionPolicy", "EncryptionOptions", "EnvelopeFormatException", "EnvelopeFormatReason", "EnvelopeLimits" }.Order().ToArray(),
+            names);
+        Assert.DoesNotContain(Library.GetExportedTypes(), t => t.Namespace == "DCL.Cryptography.KeyManagement");
+        Assert.False(Library.GetType("DCL.Cryptography.KeyManagement.DclKeySchedule")!.IsPublic);
+        foreach (var internalName in new[] { "DclCbcEngine", "IInnerLayer", "IdentityInnerLayer", "DclInnerLayer", "AeadCipher", "EnvelopeCore", "EnvelopeContext", "EnvelopeHeader" })
+        {
+            Assert.False(Library.GetType("DCL.Cryptography.Encryption." + internalName)!.IsPublic, internalName);
+        }
+    }
+
+    [Fact]
+    public void A10_only_the_encryption_namespace_depends_on_key_management_and_nothing_below_depends_on_encryption()
+    {
+        // Direction: Encryption -> (KeyManagement, Transformations, Generation, Domain); KeyManagement uses the BCL only; no other namespace mentions either.
+        var upper = new[] { "DCL.Cryptography.Encryption", "DCL.Cryptography.KeyManagement" };
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static
+            | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly;
+
+        foreach (var type in Library.GetTypes().Where(t => t.Namespace is not null && !upper.Contains(t.Namespace)))
+        {
+            var used = type.GetFields(all).Select(f => f.FieldType)
+                .Concat(type.GetProperties(all).Select(p => p.PropertyType))
+                .Concat(type.GetMethods(all).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)))
+                .Concat(type.GetConstructors(all).SelectMany(c => c.GetParameters().Select(p => p.ParameterType)));
+            var locals = type.GetMethods(all).Concat<System.Reflection.MethodBase>(type.GetConstructors(all))
+                .SelectMany(m => m.GetMethodBody()?.LocalVariables.Select(l => l.LocalType) ?? []);
+            Assert.DoesNotContain(used.Concat(locals).SelectMany(Flatten), u => upper.Contains(u.Namespace));
+        }
+
+        foreach (var type in Library.GetTypes().Where(t => t.Namespace == "DCL.Cryptography.KeyManagement"))
+        {
+            var used = type.GetMethods(all).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType))
+                .Concat(type.GetMethods(all).SelectMany(m => m.GetMethodBody()?.LocalVariables.Select(l => l.LocalType) ?? []));
+            Assert.DoesNotContain(used.SelectMany(Flatten), u => u.Namespace is not null && u.Namespace.StartsWith("DCL.Cryptography", StringComparison.Ordinal));
+        }
     }
 
     [Fact]

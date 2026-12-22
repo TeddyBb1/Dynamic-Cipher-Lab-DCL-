@@ -1,5 +1,7 @@
 # DCL-128 Security Model
 
+> **M07 superseding note.** This document is the M01 design baseline. For the M07 envelope (90-byte header with the seed in the AAD, modes 1 = AEAD only and 2 = DCL-128 CBC inside AEAD, generator version 4, no explicit DCLP profile block, payload cap 64 MiB + 16, outcomes including cancellation and platform-not-supported) the specifications `AEAD_SPECIFICATION.md`, `ENCRYPTION_ENGINE_SPECIFICATION.md` and `KEY_SCHEDULE_SPECIFICATION.md` apply, and every divergence from this text is listed in `M07_SPEC_ERRATA.md` (section "SECURITY_MODEL.md versus M07"). The security claims in section 1 are unchanged: the standard AEAD provides all guarantees and DCL-128 adds none.
+
 Status: design baseline for Milestone M01 (Foundation and Architecture), format version 1, generator version 1.
 Scope: the `DCL.Cryptography` library only. The web application, persistence, deployment and benchmarks are outside this document, except where they hand data or keys to the library.
 

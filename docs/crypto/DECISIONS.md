@@ -273,3 +273,15 @@ The mathematical review asked for the A/B bit convention, the DCLP parameter lay
 ## ADR-035: `ByteSupportTrailAnalyzer` is internal research code in `Analysis` (position of ADR-032)
 
 **Decision.** The byte-support dynamic program is internal research code. Its result is a lower bound in a relaxed model (necessary MDS condition, S-box tables ignored), valid only for byte-aligned layers, never a trail or security bound. It is checked against AES minima (1, 5, 9, 25), against a naive enumeration (`tools/research/test_m06_byte_dp.py`, a test with real layers), against a second implementation in Python on 896 windows, and by mutation testing. Lesson recorded: an AES-only self-test cannot detect an inverted output permutation because AES has an identity output permutation; every such analyser needs a test with non-identity permutations.
+
+## ADR-036: Key schedule v1: two-level HKDF-SHA-256 with the round index and count in `info` (M07)
+
+**Decision.** KEY_SCHEDULE_SPECIFICATION.md is frozen: `K_A` and `K_T` from `HKDF.DeriveKey(SHA256, MK, 32, salt, label)`, round keys `K[k]` and the CBC IV from `HKDF.Expand` keyed by `K_T`, labels `DCL-128/v1/aead || mode || aeadId`, `DCL-128/v1/transform`, `DCL-128/v1/roundkeys || U16(k) || U16(n)`, `DCL-128/v1/iv || U16(n)`. The seed is public and never key material; profile diversity is not secrecy. Resolves the nine open questions of KEY_SCHEDULE_RESEARCH.md (KS-1 chosen, no mode in the `K_T` label, no trailing key addition in M07, IV derived from `K_T`). **Not claimed:** any security of the DCL-128 cipher or schedule beyond the assumptions inherited from HKDF-SHA-256.
+
+## ADR-037: Layered provisional envelope; AEAD outermost, tag verified before any inner step (M07)
+
+**Decision.** AEAD_SPECIFICATION.md is frozen for M07: AES-256-GCM or ChaCha20-Poly1305 (no negotiation, no fallback), AAD = the 90 exact header bytes, one key per container, two public failure outcomes. On decrypt, `K_T`, the profile, round keys and the inner inverse are not touched before the tag verifies. The envelope (magic `DCLX`, version 0) is a provisional test format and is **not** the `.dcl` container, whose format is decided in M08.
+
+## ADR-038: DCL-128 inner layer uses CBC with a derived IV and PKCS#7 padding (M07)
+
+**Decision.** ENCRYPTION_ENGINE_SPECIFICATION.md is frozen: CBC over the V4 pipeline, IV from `K_T`, PKCS#7 always applied, 64 MiB plaintext cap, whole-message in memory, all-or-nothing. Standard constructions only; no claim about the security of the block function or the composition.

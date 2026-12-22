@@ -1,0 +1,9 @@
+baseline build 0
+L01 per-chunk cancel check removed DETECTED (tests=39, failed=1)
+L02 pre-move cancel check removed DETECTED (tests=39, failed=1)
+L03 AbortPending returns without waiting for the scrub SURVIVED (tests=39, failed=0)
+L04 cancelled write reported as IoError (5) DETECTED (tests=39, failed=2)
+L05 closed flag ignored DETECTED (tests=39, failed=1)
+L06 scrub length = whole data instead of written bytes DETECTED (tests=39, failed=1)
+L03 rerun after strengthening A_cancel_between_chunks... (tempGoneWhenAbortReturned): DETECTED (tests=39, failed=1); unmutated: tests=39, failed=0
+RESULT: 6 of 6 CLI cancellation mutations detected (L03 only after the test was strengthened)

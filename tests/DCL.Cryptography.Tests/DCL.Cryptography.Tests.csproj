@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DCL.Cryptography\DCL.Cryptography.csproj" />
+    <ProjectReference Include="..\..\src\DCL.Cli\DCL.Cli.csproj" />
   </ItemGroup>
 
 </Project>
