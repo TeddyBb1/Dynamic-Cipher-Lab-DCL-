@@ -1,255 +1,131 @@
-<div align="center">
+<img src="assets/dcl-editorial.svg" alt="Dynamic Cipher Lab — Generate, Transform, Analyze" width="100%">
 
-<img src="assets/dcl-hero.png" alt="Dynamic Cipher Lab — One file. One cipher." width="100%" />
-
-<br />
-
-[![Stage: Research](https://img.shields.io/badge/STAGE-RESEARCH-64F5D5?style=for-the-badge&labelColor=101923)](#roadmap)
-[![Engine: Experimental](https://img.shields.io/badge/ENGINE-EXPERIMENTAL-9C7AFF?style=for-the-badge&labelColor=101923)](#the-engine)
-[![Architecture: MVC](https://img.shields.io/badge/ARCHITECTURE-MVC-8DA9BE?style=for-the-badge&labelColor=101923)](#architecture)
-
-[The engine](#the-engine) &nbsp; / &nbsp; [The lab](#the-lab) &nbsp; / &nbsp; [Architecture](#architecture) &nbsp; / &nbsp; [Roadmap](#roadmap)
-
-</div>
+[Research](#01--the-research-question) · [Engine](#02--inside-the-engine) · [Laboratory](#03--the-laboratory) · [Architecture](#04--system-architecture) · [Team](#05--development-workstreams) · [Roadmap](#06--roadmap)
 
 # What if the cipher itself changed?
 
-Traditional encryption uses a defined algorithm with changing keys and parameters. **Dynamic Cipher Lab explores a different design space: generating a new, reproducible cipher instance for every file-encryption operation.**
+Dynamic Cipher Lab (DCL) is an experimental cryptography research project exploring a different approach to file encryption: generating a reproducible cipher instance for each encryption operation.
 
-The ambition is not to replace established cryptography. It is to turn the cipher into something we can generate, visualize, analyze, and challenge — inside a controlled experimental laboratory.
+The cipher is not just a tool. **It is the subject of the experiment.**
 
-<div align="center">
-<img src="assets/cipher-flow.gif" width="100%" alt="Concept animation showing three files processed through different generated transformation profiles" />
-<br />
-<sub>Concept simulation · Illustrative profiles, not live cryptographic output.</sub>
-</div>
+`C# / .NET` · `ASP.NET Core MVC` · `PostgreSQL` · `Docker`
 
-## The engine
+> [!IMPORTANT]
+> Research prototype, not a production security product. The experimental cipher family has not been independently security-audited.
 
-Every encryption operation is designed to instantiate a profile from a fresh random seed. The same input file can therefore receive different profiles on successive encryptions. A versioned generator and its reconstruction parameters make the profile reproducible during decryption.
+## 01 / The research question
 
-| `01` — GENERATE | `02` — TRANSFORM | `03` — RECONSTRUCT |
+Conventional encryption uses a specified algorithm with changing keys and parameters. DCL investigates a parameterized family of reversible transformation pipelines, generated from fresh seeds and reconstructed deterministically for decryption.
+
+<img src="assets/cipher-flow.gif" width="100%" alt="Illustrative transformation profiles for three file encryption operations">
+
+<sub>Concept animation — not measured cryptographic output. Different seeds may produce the same profile.</sub>
+
+## 02 / Inside the engine
+
+| GENERATE | TRANSFORM | RECONSTRUCT |
 | :--- | :--- | :--- |
-| Fresh seed. Validated cipher profile. | Reversible stages and derived key material. | Rebuild the profile and execute its inverse. |
-
-```mermaid
-flowchart LR
-    F[File] --> G[Generate profile]
-    S[Seed] --> G
-    G --> T[Apply transforms]
-    K[Key] --> T
-    T --> C[Experimental output]
-    C --> A[Optional standard AEAD]
-    A --> D[Versioned .dcl container]
-    classDef mint fill:#103c3b,stroke:#64f5d5,color:#e7fff8
-    classDef purple fill:#282044,stroke:#9c7aff,color:#f1eaff
-    class G,T mint
-    class A,D purple
-```
-
-The experimental engine is a **parameterized family of cipher instances**, not a generator of independently security-proven algorithms. Distinct seeds do not mathematically guarantee distinct profiles. The research question is how these instances behave under controlled tests.
-
-<details>
-<summary><b>Inside a cipher instance — proposed technical design</b></summary>
-<br />
-
-| Component | Responsibility |
-| :--- | :--- |
-| Seed | Fresh input to deterministic profile generation |
-| Substitution | Bijective byte maps with defined inverses |
-| Permutation | Reversible positional rearrangement |
-| Rotation and mixing | Reversible bit-level operations |
-| Round configuration | Bounded and validated transformation sequences |
-| Key derivation | Versioned, standard key-derivation primitives where needed |
-| Reconstruction | Version and parameters required to recover the profile |
-
-The generator must emit only valid, invertible profiles. Decryption applies inverse operations in reverse order. Profiles and inputs are bounded; the engine does not generate or execute arbitrary source code.
-
-</details>
-
-<details>
-<summary><b>The .dcl container — proposed format</b></summary>
-<br />
+| Derive a valid profile from a fresh seed. | Execute reversible transformations with derived key material. | Rebuild the profile and apply its inverse. |
 
 ```text
-┌──────────────────────────────────────────┐
-│ DCL MAGIC / VERSION / MODE / INSTANCE ID │
-├──────────────────────────────────────────┤
-│ PROFILE RECONSTRUCTION PARAMETERS        │
-│ NONCE / KDF PARAMETERS (IF REQUIRED)     │
-├──────────────────────────────────────────┤
-│ CIPHERTEXT                               │
-├──────────────────────────────────────────┤
-│ AUTHENTICATION TAG (PROTECTED MODE)      │
-└──────────────────────────────────────────┘
+                         PROFILE GENERATOR
+                         seed → configuration
+                                  │
+                                  ▼
+  INPUT FILE ──────► REVERSIBLE TRANSFORMATIONS ──────► OUTPUT
+                     substitution / permutation
+                       rotation / mixing
+                                  │
+                                  ▼
+                      VERSIONED .dcl CONTAINER
 ```
 
-No keys or passwords are intended to be embedded in the container. In protected mode, metadata that affects decoding must be authenticated and authentication must succeed before the experimental inverse pipeline runs. This is a format sketch, not a finalized binary specification.
+The proposed engine uses bounded, invertible transformations rather than generating arbitrary executable code. A versioned profile generator enables deterministic reconstruction. In the planned protected mode, standard authenticated encryption wraps the experimental output.
 
-</details>
+## 03 / The laboratory
 
-## The lab
-
-A web-based research environment designed to make cryptographic behavior observable, measurable and reproducible.
-
-<table>
-<tr>
-<td width="50%" valign="top">
-<h3>01 / Cipher Studio</h3>
-Encrypt and decrypt files, inspect generated profiles, and explore the transformation pipeline.
-</td>
-<td width="50%" valign="top">
-<h3>02 / Cipher Vault</h3>
-Create, retrieve, rename, organize and delete encrypted file records through the web interface.
-</td>
-</tr>
-<tr>
-<td valign="top">
-<h3>03 / Analysis Lab</h3>
-Visualize byte distributions, Shannon entropy, avalanche behavior and round-trip correctness.
-</td>
-<td valign="top">
-<h3>04 / Benchmark Arena</h3>
-Measure runtime and throughput against AES-256-GCM and, where supported, ChaCha20-Poly1305.
-</td>
-</tr>
-<tr>
-<td colspan="2" valign="top">
-<h3>05 / Experiment Archive</h3>
-Save, edit, rerun and remove experiment configurations. Record the environment and preserve reproducible results.
-</td>
-</tr>
-</table>
-
-*All modules above are planned capabilities.*
+| Workspace | Purpose |
+| :--- | :--- |
+| **Cipher Studio** | Encrypt, decrypt and inspect generated profiles. |
+| **Cipher Vault** | Manage encrypted file records. |
+| **Analysis Lab** | Explore entropy, byte distributions, avalanche behavior and correctness. |
+| **Benchmark Arena** | Compare measured performance with AES-256-GCM and ChaCha20-Poly1305. |
+| **Experiment Archive** | Preserve configurations and reproducible research results. |
 
 ### Measure everything. Assume nothing.
 
-| Experiment | Observable result |
+| Research dimension | Measurement |
 | :--- | :--- |
-| Round-trip | Byte-for-byte recovery of the original file |
-| Avalanche | Output bits changed after a controlled one-bit input change |
-| Entropy | Estimated Shannon entropy in bits per byte |
-| Distribution | Histogram of all 256 possible byte values |
-| Performance | Encryption/decryption time, throughput, memory usage |
-| Integrity | Rejection of modified authenticated containers in protected mode |
+| Correctness | Byte-for-byte round-trip recovery |
+| Diffusion | Controlled single-bit avalanche experiments |
+| Statistics | Shannon entropy and byte-frequency distribution |
+| Performance | Runtime, throughput and memory consumption |
+| Integrity | Rejection of modified authenticated containers |
 
-Avalanche tests hold the seed, key and other relevant parameters constant while changing only the selected bit. Performance reports will record hardware, runtime, file size, repetitions and measurement scope. Authenticated and unauthenticated modes will be distinguished rather than treated as equivalent security constructions.
+These are planned research capabilities. Published measurements will distinguish authenticated and unauthenticated modes, record the experimental environment and hold relevant parameters constant during controlled tests. Entropy and avalanche behavior alone do not establish security.
 
-> [!NOTE]
-> No benchmark results have been published yet. High entropy and avalanche scores do not establish cryptographic security.
-
-## Architecture
-
-<div align="center">
-
-![C Sharp](https://img.shields.io/badge/C%23-512BD4?style=flat-square&logo=dotnet&logoColor=white)
-![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET_Core-MVC-512BD4?style=flat-square)
-![EF Core](https://img.shields.io/badge/EF_Core-512BD4?style=flat-square)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-
-**Modular monolith. Thin controllers. Replaceable components.**
-
-</div>
+## 04 / System architecture
 
 ```mermaid
-flowchart TB
-    UI[Razor views / MVC] --> C[Thin controllers]
-    C --> DTO[DTOs and view models]
-    C --> S[Application service interfaces]
-    S --> A[Application services]
-    A --> E[Cipher and analysis interfaces]
-    E --> D[Dynamic engine]
-    E --> STD[Standard AEAD adapters]
-    E --> B[Benchmark engine]
-    A --> P[Persistence interfaces]
-    P --> EF[EF Core DbContext]
-    EF --> DB[(PostgreSQL)]
-    P --> FS[(Encrypted file storage)]
-    classDef mint fill:#103c3b,stroke:#64f5d5,color:#e7fff8
-    classDef purple fill:#282044,stroke:#9c7aff,color:#f1eaff
-    class D,STD,B mint
-    class S,E,P purple
+flowchart TD
+    UI["Research interface / Razor MVC"] --> APP["Application services"]
+    APP --> ENGINE["Dynamic cipher engine"]
+    APP --> LAB["Analysis and benchmarks"]
+    APP --> STORE["Persistence interfaces"]
+    ENGINE --> AEAD["Standard AEAD adapters"]
+    STORE --> DB[("PostgreSQL")]
+    STORE --> FS["File storage"]
 ```
 
-| SOLID | Planned engineering decision |
-| :--- | :--- |
-| **S** — Single Responsibility | Separate generation, execution, containers, analysis and persistence. |
-| **O** — Open/Closed | Register new strategies without rewriting controllers. |
-| **L** — Liskov Substitution | Implementations honor their contracts; authenticated and experimental capabilities are distinct. |
-| **I** — Interface Segregation | Focused interfaces for transforms, AEAD, experiments and storage. |
-| **D** — Dependency Inversion | Services depend on abstractions, composed through .NET dependency injection. |
+Target architecture: modular monolith, thin controllers, dependency injection, focused interfaces and replaceable implementations. The design applies SOLID principles through Strategy, Factory and Repository patterns.
 
-Patterns: Strategy · Factory · Repository · Dependency Injection.
+## 05 / Development workstreams
 
-<details>
-<summary><b>Planned repository layout</b></summary>
-<br />
+Four contributors. Four engineering responsibilities. One integrated research platform.
 
-```text
-dynamic-cipher-lab/
-├── src/
-│   ├── DCL.Web/             # MVC, views, DTOs and DI
-│   ├── DCL.Application/     # Use cases and contracts
-│   ├── DCL.Domain/          # Cipher profiles and models
-│   └── DCL.Infrastructure/  # Cryptography, EF Core, storage
-├── tests/
-│   ├── DCL.UnitTests/
-│   └── DCL.IntegrationTests/
-├── docs/                    # Specifications and research notes
-├── scripts/                 # Docker lifecycle scripts
-├── assets/                  # Repository visuals
-├── Dockerfile
-├── compose.yaml
-├── .env.example
-└── README.md
-```
-
-Target structure only. Runtime setup instructions will be published after the runnable scaffold exists.
-
-</details>
-
-## Security boundaries
-
-> [!WARNING]
-> DCL is an academic research prototype. Its custom cipher family is not independently cryptanalyzed or security-audited. Do not use it to protect sensitive or production data.
-
-Two modes are planned: **Experimental**, for non-sensitive research datasets, and **Protected**, which wraps the experimental output in standard authenticated encryption. Any confidentiality and integrity guarantees of the latter depend on the standard primitive and its correct implementation, not on the custom transformations. Neither mode is production-ready.
-
-The design will be public. Security cannot depend on hiding the generator. Priorities include secure randomness, standard key derivation, nonce uniqueness, authenticated metadata, authentication before decoding, bounded parsing, file-size limits and avoiding storage or logging of plaintext secrets.
-
-## Roadmap
-
-| Phase | Deliverable | Status |
+| Workstream | Scope | Branch |
 | :--- | :--- | :--- |
-| `00` | Architecture, cipher contract, container specification | Design |
-| `01` | Deterministic generator and reversible pipeline | Planned |
-| `02` | MVC application, PostgreSQL and CRUD workflows | Planned |
-| `03` | Analysis Lab and reference benchmarks | Planned |
-| `04` | Correctness, malformed-input and integration testing | Planned |
-| `05` | Docker Compose and deployment scripts | Planned |
-| `06` | Reproducible experiments, limitations and findings | Planned |
+| **01 / Cryptographic Engine** | Generator, reversible cipher, key parameters, file format | [Explore branch](../../tree/member-1/cryptographic-engine) |
+| **02 / Backend & Database** | MVC, EF Core, PostgreSQL, services and CRUD | [Explore branch](../../tree/member-2/backend-database) |
+| **03 / Frontend & UX** | Interface, dashboard, visualization and workflows | [Explore branch](../../tree/member-3/frontend-ux) |
+| **04 / Cryptanalysis & DevOps** | Reference ciphers, experiments, testing, Docker and CI | [Explore branch](../../tree/member-4/cryptanalysis-devops) |
+
+Each workstream develops independently. Integration into `main` is intended to take place through reviewed pull requests.
+
+## 06 / Roadmap
+
+- [ ] Define cipher contracts and container specification.
+- [ ] Implement deterministic generation and reversible transformations.
+- [ ] Integrate MVC, PostgreSQL and CRUD workflows.
+- [ ] Deliver research interface and reference benchmarks.
+- [ ] Validate correctness, malformed inputs and integration.
+- [ ] Package the application with Docker Compose.
+- [ ] Publish reproducible experiments and limitations.
+
+The public repository currently presents the research design. Build instructions and measured results will be added when the corresponding implementation is published.
+
+## Technical reference
 
 <details>
-<summary><b>Acceptance criteria and academic context</b></summary>
-<br />
+<summary>Proposed cipher and container specification</summary>
 
-- [ ] Recover supported files byte-for-byte.
-- [ ] Generate fresh, reproducible profiles per encryption operation.
-- [ ] Reject malformed profiles and corrupted protected containers.
-- [ ] Demonstrate complete CRUD workflows through the UI.
-- [ ] Produce reproducible analysis and benchmark reports.
-- [ ] Run the application and database through Docker Compose.
-- [ ] Document the cipher specification, model and limitations.
+The generator produces valid substitution maps, positional permutations, reversible rotations and mixing operations within bounded round configurations. Standard key derivation is used where required.
 
-Developed by **CipherForge** for Software Engineering II (IS2), academic year 2026–2027, POLITEHNICA Bucharest — Faculty of Industrial Engineering and Robotics. The project demonstrates SOLID, OOP, MVC, dependency injection, database-backed CRUD and containerized deployment.
+The proposed container carries a magic value, version, mode, instance identifier, reconstruction parameters, nonce and KDF parameters where required, ciphertext and an authentication tag in protected mode. Keys and passwords must not be embedded. Metadata affecting decoding must be authenticated before the experimental inverse pipeline runs.
 
 </details>
 
 <details>
-<summary><b>Research references</b></summary>
-<br />
+<summary>Security model and limitations</summary>
+
+Experimental mode is intended only for non-sensitive research datasets. Protected mode is planned to use standard AEAD; its guarantees depend on the standard primitive and correct implementation, not on the experimental transformations. Neither mode is production-ready.
+
+Design priorities include secure randomness, nonce uniqueness, authenticated metadata, bounded parsing, file-size limits and avoiding plaintext-secret logging or storage. The generator is intended to be public.
+
+</details>
+
+<details>
+<summary>Research references</summary>
 
 - [NIST SP 800-38D — Galois/Counter Mode](https://csrc.nist.gov/pubs/sp/800/38/d/final)
 - [RFC 8439 — ChaCha20 and Poly1305](https://www.rfc-editor.org/rfc/rfc8439)
@@ -260,14 +136,9 @@ Developed by **CipherForge** for Software Engineering II (IS2), academic year 20
 
 ---
 
-<div align="center">
-
 **CIPHERFORGE / DYNAMIC CIPHER LAB**
 
-*The cipher is part of the experiment.*
+POLITEHNICA Bucharest · Faculty of Industrial Engineering and Robotics  
+Software Engineering II (IS2) · 2026–2027
 
-`RESEARCH FIRST. CLAIMS SECOND.`
-
-[Back to top](#)
-
-</div>
+*Research first. Claims second.*
