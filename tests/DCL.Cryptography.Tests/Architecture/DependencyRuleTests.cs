@@ -140,7 +140,7 @@ public sealed class DependencyRuleTests
     public void A7_the_generation_namespace_exposes_only_the_generators_their_exception_and_failure_enum()
     {
         var names = Library.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Generation").Select(t => t.Name).Order().ToArray();
-        Assert.Equal(new[] { "CipherProfileGenerator", "CipherProfileGeneratorV2", "CipherProfileGeneratorV3", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
+        Assert.Equal(new[] { "CipherProfileGenerator", "CipherProfileGeneratorV2", "CipherProfileGeneratorV3", "CipherProfileGeneratorV4", "ProfileGenerationException", "ProfileGenerationFailure" }, names);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.IByteSource")!.IsPublic);
         Assert.False(Library.GetType("DCL.Cryptography.Generation.HmacSha256ByteStream")!.IsPublic);
     }

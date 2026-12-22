@@ -1,0 +1,207 @@
+{
+  "absorption": {
+    "canonical_form_verification": {
+      "v3": {
+        "canonical_form_equal": 120,
+        "evaluations": 120,
+        "profiles_checked": 40,
+        "replay_equals_oracle": 40
+      },
+      "v4": {
+        "canonical_form_equal": 120,
+        "evaluations": 120,
+        "profiles_checked": 40,
+        "replay_equals_oracle": 40
+      }
+    },
+    "frobenius_relation_checks": {
+      "checks": 160,
+      "equal": 160
+    },
+    "scalar_gauge_round_function_checks": {
+      "checks": 720,
+      "equal": 720
+    },
+    "status": "exact (finite checks of proved identities)"
+  },
+  "bottom_line": {
+    "seed_space_log2": 256,
+    "status": "bound (upper); all counts are of distinct mathematical objects, none is a security level",
+    "v3_T_points_per_round_log2": 239.18119162692142,
+    "v3_distinct_profile_content_log2_upper_bound": 1953.4947055205007,
+    "v3_family_classes_log2_upper_bound": 1586.313513893579,
+    "v3_raw_parameter_bits_per_profile": 2168.825501912466,
+    "v4_T_points_per_round_log2": 200.37411653614413,
+    "v4_distinct_profile_content_log2_upper_bound": 1794.9477597840237,
+    "v4_distinct_round_functions_per_round_log2": 216.3741165361441,
+    "v4_distinct_round_functions_status": "bound (upper)",
+    "v4_family_classes_log2_upper_bound": 1314.663988258138,
+    "v4_raw_parameter_bits_per_profile": 2012.2168167013251
+  },
+  "failed_checks": [],
+  "formulas": {
+    "v3": {
+      "distinct_layers_upper_bound_per_round": "35020305008430705269412986880000000",
+      "log2_distinct_layers_upper_bound_per_round": 114.75374687511125,
+      "log2_raw_draws": 130.67574298724804,
+      "orders": 6,
+      "permutations": 20922789887999,
+      "raw_over_bound": 62086.67763157598,
+      "raw_parameter_draws_per_round_excluding_sbox": "2174294387617902928782555113483136000000",
+      "rotation_vectors": 1048575,
+      "status": "bound (upper)"
+    },
+    "v4": {
+      "cauchy_matrices": "64522032005970000",
+      "cauchy_ordered_8tuples": "16517640193528320000",
+      "column_complete_permutations": 110075314176,
+      "distinct_layers_generic_formula": "37878842369765734707363840000",
+      "distinct_layers_per_round": "37878836081477851231027200000",
+      "left_class_layers": "18939418040738925615513600000",
+      "log2_distinct_layers_per_round": 94.93537865805165,
+      "log2_raw_draws": 111.09965733585545,
+      "orders": 6,
+      "raw_over_distinct": 73440.01219181764,
+      "raw_parameter_draws_per_round_excluding_sbox": "2781822183635595556908800409600000",
+      "right_class_layers": "18939418040738925615513600000",
+      "rotation_vectors": 255,
+      "status": "exact (modulo the proved stabiliser correction; generic formula differs by a relative 2^-22)",
+      "symmetric_cauchy_matrices": 12241530000
+    }
+  },
+  "quick_mode": false,
+  "sampled": {
+    "v3": {
+      "distinct_cauchy_matrices": 16384,
+      "distinct_layer_fraction": 1.0,
+      "distinct_layer_matrices": 16384,
+      "distinct_perm_rotation_parameter_pairs": 16384,
+      "distinct_perm_rotation_product_fraction": 1.0,
+      "distinct_perm_rotation_products": 16384,
+      "distinct_permutations_observed": 16384,
+      "distinct_rotation_vectors_observed": 16283,
+      "distinct_sbox_parameter_tuples": 16384,
+      "distinct_sbox_tables": 16384,
+      "fraction_R_adjacent_to_P": 0.6641845703125,
+      "log2_distinct_layers_sampled_lower_bound": 14.0,
+      "order_counts": {
+        "234": 2677,
+        "243": 2755,
+        "324": 2731,
+        "342": 2747,
+        "423": 2768,
+        "432": 2706
+      },
+      "rounds": 16384,
+      "rounds_with_R_adjacent_to_P": 10882,
+      "rounds_with_all_rotations_byte_aligned": 4,
+      "seconds": 20.2,
+      "seeds": 2048,
+      "status": "sampled"
+    },
+    "v4": {
+      "cauchy_matrices_with_nontrivial_stabiliser": 0,
+      "distinct_cauchy_matrices": 16384,
+      "distinct_layer_fraction": 1.0,
+      "distinct_layer_matrices": 16384,
+      "distinct_perm_rotation_parameter_pairs": 16384,
+      "distinct_perm_rotation_product_fraction": 1.0,
+      "distinct_perm_rotation_products": 16384,
+      "distinct_permutations_observed": 16384,
+      "distinct_rotation_vectors_observed": 255,
+      "distinct_sbox_parameter_tuples": 16384,
+      "distinct_sbox_tables": 16384,
+      "fraction_R_adjacent_to_P": 0.66375732421875,
+      "log2_distinct_layers_sampled_lower_bound": 14.0,
+      "non_column_complete_permutations": 0,
+      "order_counts": {
+        "234": 2706,
+        "243": 2803,
+        "324": 2744,
+        "342": 2706,
+        "423": 2679,
+        "432": 2746
+      },
+      "rounds": 16384,
+      "rounds_with_R_adjacent_to_P": 10875,
+      "seconds": 21.6,
+      "seeds": 2048,
+      "status": "sampled"
+    }
+  },
+  "sbox": {
+    "affine_pairs_with_translation_part": 0,
+    "agl8_log2": 70.21372237590509,
+    "automorphism_group_order": 2040,
+    "automorphism_group_structure": "x -> a x^(2^i), a in GF(256)*, i in 0..7 on the input side; the output side is the conjugate; u = 0 and v determined; |G| = 255 * 8",
+    "bits_lost_in_sbox_table": 10.994353436858859,
+    "ddt_value_4_only_at_inverse": true,
+    "distinct_sbox_tables_log2": 129.43309131495133,
+    "distinct_sbox_tables_reachable": "918846398289071790808843401377611776000",
+    "gl8_log2": 62.21372237590509,
+    "gl8_order": "5348063769211699200",
+    "group_action_tests": 400,
+    "group_action_tests_same_table": 400,
+    "linear_automorphisms_found": 2040,
+    "sbox_parameter_tuples_A_u_B_v": "1874446652509706453250040538810328023040000",
+    "sbox_parameter_tuples_log2": 140.42744475181019,
+    "seconds": 7.0,
+    "status": "exact",
+    "tuples_per_table": 2040
+  },
+  "seconds_total": 79.1,
+  "structure_checks": {
+    "analogues": {
+      "column_complete_counts_small_k": {
+        "2": {
+          "enumerated": 16,
+          "formula": 16
+        },
+        "3": {
+          "enumerated": 46656,
+          "formula": 46656
+        }
+      },
+      "gf8_analogue": {
+        "distinct_cauchy_matrices": 5040,
+        "formula_3q(q-1)(q-2)(q-4)(q-6)": 8064,
+        "ordered_tuples": 40320,
+        "symmetric_tuples_left": 8064,
+        "symmetric_tuples_right": 8064
+      }
+    },
+    "numpy_vs_oracle_layers": {
+      "compared": 16,
+      "equal": 16
+    },
+    "v3_relation_checks": {
+      "adjacent_checked": 335,
+      "adjacent_equal": 335,
+      "middle_checked": 145,
+      "middle_equal": 145
+    },
+    "v4_exhaustive_slice": {
+      "L": {
+        "distinct_layers": 4096,
+        "predicted_triples_div_8": 4096,
+        "triples": 32768
+      },
+      "R": {
+        "distinct_layers": 4096,
+        "predicted_triples_div_8": 4096,
+        "triples": 32768
+      },
+      "left_right_overlap": 0,
+      "slice_description": "s in Z4^4, M' in {X_d M Pi^-1 : d in Z4, pi in {id,(01)}} (8), rho in blockwise {id,(01)}^4 rho0 (16); group of order 8 acts freely"
+    },
+    "v4_relation_checks": {
+      "abstract_roundtrip": 960,
+      "adjacent_new_rotation": 650,
+      "group_images": 2880,
+      "group_images_equal": 2880,
+      "realizable": 2880,
+      "rounds": 960
+    }
+  },
+  "title": "M06 structural equivalence of DCL-128 profiles"
+}

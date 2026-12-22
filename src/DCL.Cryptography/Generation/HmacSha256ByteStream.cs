@@ -20,6 +20,9 @@ internal sealed class HmacSha256ByteStream : IByteSource
     /// <summary>The generator V3 domain-separation label, ASCII, without terminator.</summary>
     internal static ReadOnlySpan<byte> LabelV3 => "DCL-128/v3/profile"u8;
 
+    /// <summary>The label of generator version 4.</summary>
+    internal static ReadOnlySpan<byte> LabelV4 => "DCL-128/v4/profile"u8;
+
     /// <summary>The maximum number of 32-byte blocks one stream may produce.</summary>
     internal const int MaxBlocks = 65_536;
 
@@ -76,6 +79,7 @@ internal sealed class HmacSha256ByteStream : IByteSource
     /// <summary>Computes block <paramref name="counter"/> of the stream named by <paramref name="label"/> for <paramref name="seed"/>.</summary>
     internal static void ComputeBlock(ReadOnlySpan<byte> seed, ReadOnlySpan<byte> label, uint counter, Span<byte> destination)
     {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(label.Length, 64); // bounds the stackalloc below, as in the constructor
         Span<byte> data = stackalloc byte[label.Length + 4 + 1];
         label.CopyTo(data);
         BinaryPrimitives.WriteUInt32BigEndian(data.Slice(label.Length, 4), counter);

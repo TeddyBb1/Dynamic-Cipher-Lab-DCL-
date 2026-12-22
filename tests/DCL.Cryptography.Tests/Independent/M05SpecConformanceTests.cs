@@ -1216,11 +1216,11 @@ public sealed class M05SpecConformanceTests
     // ---------------------------------------------------------------- (6) version separation
 
     [Fact]
-    public void ProfileLimits_SupportedGeneratorVersions_AreZeroToThree()
+    public void ProfileLimits_SupportedGeneratorVersions_AreZeroToFour()
     {
-        Assert.Equal<ushort>([0, 1, 2, 3], ProfileLimits.SupportedGeneratorVersions.ToArray());
-        Assert.True(ProfileLimits.IsSupportedGeneratorVersion(3));
-        Assert.False(ProfileLimits.IsSupportedGeneratorVersion(4));
+        Assert.Equal<ushort>([0, 1, 2, 3, 4], ProfileLimits.SupportedGeneratorVersions.ToArray());
+        Assert.True(ProfileLimits.IsSupportedGeneratorVersion(4));
+        Assert.False(ProfileLimits.IsSupportedGeneratorVersion(5));
     }
 
     [Theory]
@@ -1270,7 +1270,7 @@ public sealed class M05SpecConformanceTests
         Assert.Equal(3, (bytes[5] << 8) | bytes[6]);
 
         var future = (byte[])bytes.Clone();
-        future[6] = 4;
+        future[6] = 5;
         Assert.Throws<InvalidProfileException>(() => Serializer.Deserialize(future));
 
         var v2 = CipherProfileGeneratorV2.Generate(profile.Seed.AsSpan());

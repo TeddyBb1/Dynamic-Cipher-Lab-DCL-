@@ -21,8 +21,8 @@ This document lists what you may depend on from `DCL.Cryptography` today, and wh
 | Generate a profile from a seed | No | M03 |
 | Run transformations on a 16-byte block | Yes, experimental (M02) | |
 | Generate a profile from a seed | Yes, experimental (M03) | |
-| Encrypt files or streams | No | M06 |
-| Encrypt or decrypt a file | No | M06, M07 |
+| Encrypt files or streams | No | M07 (renumbered, see note below) |
+| Encrypt or decrypt a file | No | M07, M08 (renumbered, see note below) |
 | `.dcl` container | No | M08 |
 | Key derivation, AEAD (AES-256-GCM, ChaCha20-Poly1305) | No | M07 |
 | Analysis metrics (avalanche, entropy, S-box quality) | No | M09 |
@@ -132,10 +132,10 @@ Invalid constructor input throws `ArgumentException`; a wrong state length throw
 | `CipherProfileGenerator.Generate(ReadOnlySpan<byte> seed)` | Deterministic profile (version 1) from a public 32-byte seed; 2,505 bytes when serialized |
 | `CipherProfileGenerator.GenerateFresh()` | Same, with a fresh random seed; the profile carries the seed |
 | `CipherProfileGenerator.MatchesGeneratedProfile(CipherProfile)` | Explicit provenance comparison; never required for decoding |
-| `CipherProfileGeneratorV2` / `CipherProfileGeneratorV3` (`Generate`, `GenerateFresh`, `MatchesGeneratedProfile`) | Experimental versions 2 (affine AES S-boxes) and 3 (V2 plus Cauchy MDS mixing matrices); same 2,505-byte format. Supported generator versions are `[0, 1, 2, 3]` |
+| `CipherProfileGeneratorV2` / `CipherProfileGeneratorV3` / `CipherProfileGeneratorV4` (`Generate`, `GenerateFresh`, `MatchesGeneratedProfile`) | Experimental versions 2 (affine AES S-boxes), 3 (V2 plus Cauchy MDS mixing matrices) and 4 (V3 with column-complete byte permutations and byte-aligned rotations, proved layer branch number 5); same 2,505-byte format. Supported generator versions are `[0, 1, 2, 3, 4]` |
 | `ProfileGenerationException` (`Failure`) | A fixed bound was exhausted |
 
-**Provenance:** a generator-version label (1, 2 or 3) inside a decoded profile is not proof of origin or quality; the validator checks structure only (for example it accepts any invertible mixing matrix under a version 3 label). Call the matching version's `MatchesGeneratedProfile` before relying on any property of a profile (for V3: Cauchy/MDS matrices). The seed and the profile are public; do not treat either as a secret or derive keys from them. Record the seed to reproduce a profile; do not assume distinct seeds give distinct effective transformations. Eight subkeys of 16 bytes must still be supplied separately to build a pipeline.
+**Provenance:** a generator-version label (1, 2, 3 or 4) inside a decoded profile is not proof of origin or quality; the validator checks structure only (for example it accepts any invertible mixing matrix under a version 3 label). Call the matching version's `MatchesGeneratedProfile` before relying on any property of a profile (for V3: Cauchy/MDS matrices). The seed and the profile are public; do not treat either as a secret or derive keys from them. Record the seed to reproduce a profile; do not assume distinct seeds give distinct effective transformations. Eight subkeys of 16 bytes must still be supplied separately to build a pipeline.
 
 ## 4. Behaviour you can rely on
 
@@ -239,7 +239,7 @@ What the tests cover (test files under `tests/DCL.Cryptography.Tests`): domain m
 | :--- | :--- | :--- |
 | M02 | Transformation implementations (delivered) | Library gains types that implement `IReversibleTransformation` |
 | M03 | Profile generator (delivered) | Profiles can be produced from a 32-byte seed; version 0 stays reserved for manual profiles |
-| M06 | DCL-128 engine | First data-processing API, Experimental only, unprotected |
+| M06 | Layer-aware generator V4, multi-round bounds, key schedule research (research milestone; delivered as research, no engine API) | The data-processing engine formerly planned as M06 moves to a later milestone; no new public data-processing API in M06 |
 | M07 | Key management and AEAD | Protected mode; key handling rules in [SECURITY_MODEL.md](SECURITY_MODEL.md) section 4 apply to your code that supplies keys |
 | M08 | `.dcl` container | Stored format, size limits and a single decryption-failure outcome |
 | M09 to M10 | Analysis and performance results | Figures that may be shown, with their reproducibility records |

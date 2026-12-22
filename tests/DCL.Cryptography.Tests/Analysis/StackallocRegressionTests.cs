@@ -79,6 +79,6 @@ public sealed class StackallocRegressionTests
             }
         }
 
-        Assert.Equal(5, found); // SBoxAnalyzer x2, ProfileValidator x1, BinaryLinearMap128 x2; a new site needs a review.
+        Assert.Equal(6, found); // SBoxAnalyzer x2, ProfileValidator x1, BinaryLinearMap128 x2, ColumnCompletePermutation x1; a new site needs a review.
     }
 }

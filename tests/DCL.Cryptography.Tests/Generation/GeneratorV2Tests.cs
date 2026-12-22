@@ -355,7 +355,7 @@ public sealed class GeneratorV2Tests
     }
 
     [Fact]
-    public void Versions_0_1_2_and_3_validate_and_version_4_is_rejected()
+    public void Versions_0_to_4_validate_and_version_5_is_rejected()
     {
         var round = TestProfiles.Round(TestProfiles.Xor());
         var validator = new ProfileValidator();
@@ -363,7 +363,8 @@ public sealed class GeneratorV2Tests
         Assert.True(validator.Validate(new CipherProfile(1, TestProfiles.Seed(), round)).IsValid);
         Assert.True(validator.Validate(new CipherProfile(2, TestProfiles.Seed(), round)).IsValid);
         Assert.True(validator.Validate(new CipherProfile(3, TestProfiles.Seed(), round)).IsValid);
-        Assert.False(validator.Validate(new CipherProfile(4, TestProfiles.Seed(), round)).IsValid);
+        Assert.True(validator.Validate(new CipherProfile(4, TestProfiles.Seed(), round)).IsValid);
+        Assert.False(validator.Validate(new CipherProfile(5, TestProfiles.Seed(), round)).IsValid);
         Assert.False(validator.Validate(new CipherProfile(2, [], round)).IsValid); // version 2 needs a 32-byte seed
     }
 

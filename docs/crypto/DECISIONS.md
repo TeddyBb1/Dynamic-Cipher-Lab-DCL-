@@ -261,3 +261,15 @@ The mathematical review asked for the A/B bit convention, the DCLP parameter lay
 ## ADR-032: The analysis namespace sits above Transformations (clarifies ADR-028 and ADR-029)
 
 **Decision.** `DCL.Cryptography.Analysis` is removed from the "lower layers" of architecture test A5: `BinaryLinearMap128.FromRound` constructs the real transformation stages in order to analyse them. The reverse direction is enforced by the new test A8: no type outside `Analysis` references an `Analysis` type in a signature, field or local. **Limit.** Both tests inspect typed signatures and locals, not every call in the IL; the absence of any other user was also confirmed by a grep of `src/`. V3 deliberately calls the frozen V2 `DrawInvertibleMatrix` (made `internal`); moving the shared draws into `ProfileParts` is deferred to a later refactor protected by the frozen vectors.
+
+## ADR-033: Generator V4 is layer-aware; V0 to V3 stay frozen (M06)
+
+**Decision.** Generator V4 (stream label `DCL-128/v4/profile`, generator version 4) keeps the V2/V3 affine S-box, the V3 Cauchy matrix and the shuffled stage order, replaces the byte permutation by a column-complete permutation (24 bounded draws, no rejection) and restricts the rotation amounts to `8 * Sample(4)`, which are byte permutations. Every V4 round layer then has `B_diff = B_lin = 5` (GENERATOR_V4_SPECIFICATION.md Theorem 2, re-derived in M06_PROOF_REVIEW.md). DCLP version 1 and the 2,505-byte profile are unchanged; the byte-consumption order is frozen in the specification and an independent Python oracle supplies the vectors. Cost: the permutation space shrinks to `24^8` (about `2^36.7`). **Not claimed:** security, or any advantage over AES.
+
+## ADR-034: Supported generator versions become [0, 1, 2, 3, 4]; supersedes the version lists of ADR-025 and ADR-030
+
+**Decision.** `ProfileLimits.SupportedGeneratorVersions` is `[0, 1, 2, 3, 4]`. Validation stays structural, a generator-version label is not provenance (only `CipherProfileGeneratorV4.MatchesGeneratedProfile` is), and decoding never calls a generator. A DCLP file with generator version 4 that was rejected before M06 is now accepted when it is structurally valid.
+
+## ADR-035: `ByteSupportTrailAnalyzer` is internal research code in `Analysis` (position of ADR-032)
+
+**Decision.** The byte-support dynamic program is internal research code. Its result is a lower bound in a relaxed model (necessary MDS condition, S-box tables ignored), valid only for byte-aligned layers, never a trail or security bound. It is checked against AES minima (1, 5, 9, 25), against a naive enumeration (`tools/research/test_m06_byte_dp.py`, a test with real layers), against a second implementation in Python on 896 windows, and by mutation testing. Lesson recorded: an AES-only self-test cannot detect an inverted output permutation because AES has an identity output permutation; every such analyser needs a test with non-identity permutations.

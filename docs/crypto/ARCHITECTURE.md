@@ -141,7 +141,7 @@ classDiagram
 
 The profile's function is the composition of all transformations in order: `rounds[0].transformations[0]` first, the last transformation of the last round last. Rounds group transformations for analysis (per-round measurements, configurable round counts); they add no semantics of their own.
 
-A profile is explicit data. `GeneratorVersion` and `Seed` record provenance: `GeneratorVersion = 0` marks a manually built profile (no seed); `GeneratorVersion = 1` names the generator algorithm that produced it from a 32-byte seed (the validator accepts only the versions in `ProfileLimits.SupportedGeneratorVersions`, currently 0, 1, 2 and 3 (see ADR-030); any other value fails with `UnsupportedGeneratorVersion`). Decoding and validation never need the generator (ADR-003).
+A profile is explicit data. `GeneratorVersion` and `Seed` record provenance: `GeneratorVersion = 0` marks a manually built profile (no seed); `GeneratorVersion = 1` names the generator algorithm that produced it from a 32-byte seed (the validator accepts only the versions in `ProfileLimits.SupportedGeneratorVersions`, currently 0, 1, 2, 3 and 4 (see ADR-030 and ADR-034); any other value fails with `UnsupportedGeneratorVersion`). Decoding and validation never need the generator (ADR-003).
 
 ## 6. Transformation catalogue v1
 
@@ -180,7 +180,7 @@ The namespace `DCL.Cryptography.Transformations` holds the five implementations 
 | Transformations per round | 1..8 | Decoder, validator |
 | Parameter bytes per descriptor | ≤ 256 (exact length per type) | Decoder (cap), validator (exact) |
 | Seed | 0 bytes if `GeneratorVersion = 0`, otherwise exactly 32 | Decoder (0 or 32), validator (consistency) |
-| Generator version | 0 to 3 (`SupportedGeneratorVersions`); decoder reads any ushort | Validator |
+| Generator version | 0 to 4 (`SupportedGeneratorVersions`, ADR-034); decoder reads any ushort | Validator |
 | Key-mixing steps | ≥ 1 `XorRoundKey` per profile (≤ 256 by construction) | Validator |
 | Encoded profile | ≤ 66,377 bytes (maximum structurally decodable); ≤ 66,121 bytes for a semantically valid profile (it needs one 3-byte `XorRoundKey`, replacing a 259-byte descriptor) | Decoder, checked before parsing |
 
