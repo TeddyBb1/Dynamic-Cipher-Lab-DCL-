@@ -85,10 +85,10 @@ Four contributors. Four engineering responsibilities. One integrated research pl
 
 | Workstream | Scope | Branch |
 | :--- | :--- | :--- |
-| **01 / Cryptographic Engine** | Generator, reversible cipher, key parameters, file format | [Explore branch](../../tree/member-1/cryptographic-engine) |
-| **02 / Backend & Database** | MVC, EF Core, PostgreSQL, services and CRUD | [Explore branch](../../tree/member-2/backend-database) |
-| **03 / Frontend & UX** | Interface, dashboard, visualization and workflows | [Explore branch](../../tree/member-3/frontend-ux) |
-| **04 / Cryptanalysis & DevOps** | Reference ciphers, experiments, testing, Docker and CI | [Explore branch](../../tree/member-4/cryptanalysis-devops) |
+| **01 / Cryptographic Engine** | Generator, reversible cipher, key parameters, file format | [Explore branch](https://github.com/TeddyBb1/Dynamic-Cipher-Lab-DCL-/tree/member-1/cryptographic-engine) |
+| **02 / Backend & Database** | MVC, EF Core, PostgreSQL, services and CRUD | [Explore branch](https://github.com/TeddyBb1/Dynamic-Cipher-Lab-DCL-/tree/member-2/backend-database) |
+| **03 / Frontend & UX** | Interface, dashboard, visualization and workflows | [Explore branch](https://github.com/TeddyBb1/Dynamic-Cipher-Lab-DCL-/tree/member-3/frontend-ux) |
+| **04 / Cryptanalysis & DevOps** | Reference ciphers, experiments, testing, Docker and CI | [Explore branch](https://github.com/TeddyBb1/Dynamic-Cipher-Lab-DCL-/tree/member-4/cryptanalysis-devops) |
 
 Each workstream develops independently. Integration into `main` is intended to take place through reviewed pull requests.
 
