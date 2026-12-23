@@ -7,8 +7,8 @@ using DCL.Cryptography.Validation;
 namespace DCL.Cli;
 
 /// <summary>
-/// The in-process entry point of the DCL M07 demonstrator. Commands: keygen, encrypt, decrypt, verify, profile, info, platform.
-/// Exit codes: 0 ok, 2 usage, 3 format rejected, 4 decryption or authentication failed, 5 other IO.
+/// The in-process entry point of the DCL command line. Commands: keygen, encrypt, decrypt, verify, inspect, profile, platform.
+/// Exit codes: 0 ok, 2 usage, 3 format rejected, 4 decryption or authentication failed, 5 other IO, 130 cancelled.
 /// Existing files are never overwritten or deleted; messages never contain key, plaintext or derived bytes.
 /// </summary>
 public static class CliApp
@@ -19,7 +19,7 @@ public static class CliApp
     /// <summary>Exit code: usage error (also a wrong-size key file or an input above the 64 MiB cap).</summary>
     public const int Usage = 2;
 
-    /// <summary>Exit code: the envelope format was rejected (public structure, before any key use).</summary>
+    /// <summary>Exit code: the container format was rejected (public structure, before any key use).</summary>
     public const int Format = 3;
 
     /// <summary>Exit code: decryption or authentication failed.</summary>
@@ -32,18 +32,52 @@ public static class CliApp
     public const int Cancelled = 130;
 
     private const string UsageText = """
+        dcl: file encryption with the .dcl container (format version 1)
+
         usage: dcl <command> [options]
-          keygen   --out <keyfile>
-          encrypt  --key <keyfile> --in <file> --out <file.dclx> [--mode aead|dcl] [--aead aes|chacha]
-          decrypt  --key <keyfile> --in <file.dclx> --out <file>
-          verify   --key <keyfile> --in <file.dclx>
-          profile  --out <file.txt>
-          info     --in <file.dclx>
-          platform [--out <file.txt>]
-        defaults: --mode dcl --aead aes. An output path that exists is never overwritten (exit 5); output paths with ':' (NTFS streams), device names or device namespaces are refused (exit 2).
-        notes: key files are exactly 32 raw bytes made by keygen. Ctrl+C removes the temp output (exit 130); a hard kill can leave a .dcl-*.tmp file.
-        exit codes: 0 ok, 2 usage, 3 format rejected, 4 decryption/authentication failed, 5 other IO.
+          keygen    create a new random 32-byte key file
+          encrypt   encrypt a file into a new .dcl container
+          decrypt   authenticate a container and recover the original file
+          verify    check that a container is authentic for a key; writes nothing
+          inspect   show the public header of a container (no key needed)
+          profile   write a sample experimental DCL-128 profile (public data)
+          platform  report the algorithms this platform supports
+        'dcl help <command>' or 'dcl <command> --help' shows the options; 'dcl --version' the versions.
+
+        Existing files are never overwritten and inputs are never modified. Ctrl+C removes a partial output (a hard kill can leave a .dcl-*.tmp file).
+        exit codes: 0 ok, 2 usage, 3 format rejected, 4 decryption/authentication failed, 5 IO or platform error, 130 cancelled.
         """;
+
+    private static readonly Dictionary<string, string> CommandHelp = new(StringComparer.Ordinal)
+    {
+        ["keygen"] = """
+            usage: dcl keygen --out <keyfile> [--allow-unprotected]
+              --out                the new key file (exactly 32 random bytes, readable by the current user only)
+              --allow-unprotected  accept a file system that cannot restrict the file to its owner (FAT32, exFAT, ...)
+            Whoever has the key file can decrypt; without it the data cannot be recovered. Keep a backup.
+            """,
+        ["encrypt"] = """
+            usage: dcl encrypt --key <keyfile> --in <file> --out <file.dcl> [--mode aead|dcl] [--aead aes|chacha]
+              --mode aead  standard authenticated encryption only (default, recommended)
+              --mode dcl   the EXPERIMENTAL DCL-128 layer inside the same authenticated encryption; adds no security and is slow (below 1 MiB/s)
+              --aead aes   AES-256-GCM (default); chacha = ChaCha20-Poly1305
+            Input: 0 to 64 MiB. The file name is not stored in the container; the size, mode and algorithm are visible.
+            """,
+        ["decrypt"] = """
+            usage: dcl decrypt --key <keyfile> --in <file.dcl> --out <file>
+            The output file appears only after the whole container was authenticated and decrypted. A wrong key and a modified container give the same error (exit 4).
+            """,
+        ["verify"] = """
+            usage: dcl verify --key <keyfile> --in <file.dcl>
+            Exit 0 if header and ciphertext are authentic for this key, 4 if not, 3 if the file is not a valid .dcl container.
+            """,
+        ["inspect"] = """
+            usage: dcl inspect --in <file.dcl> [--key <keyfile>]
+            Without --key the header fields are shown as UNAUTHENTICATED: anyone could have written them. With --key the container is also verified (exit 4 if that fails).
+            """,
+        ["profile"] = "usage: dcl profile --out <file.txt>",
+        ["platform"] = "usage: dcl platform [--out <file.txt>]",
+    };
 
     /// <summary>Runs one command line.</summary>
     /// <param name="args">The arguments (command first).</param>
@@ -65,14 +99,24 @@ public static class CliApp
                 return Usage;
             }
 
+            if (args.Length == 2 && (args[0] == "help" || args[1] is "--help" or "-h"))
+            {
+                var command = args[0] == "help" ? args[1] : args[0];
+                stdout.WriteLine(CommandHelp.TryGetValue(command, out var help) ? help : throw new CliException(Usage, $"unknown command '{command}'"));
+                return Ok;
+            }
+
             var probe = isSupported ?? DefaultProbe;
             switch (args[0])
             {
                 case "help" or "--help" or "-h":
                     stdout.WriteLine(UsageText);
                     return Ok;
+                case "--version":
+                    stdout.WriteLine($"dcl {typeof(CliApp).Assembly.GetName().Version?.ToString(3)} (container format {ContainerLimits.FormatVersion}, key schedule {ContainerLimits.KeyScheduleVersion}, generator {ContainerLimits.GeneratorVersion})");
+                    return Ok;
                 case "keygen":
-                    return Keygen(Options.Parse(args, ["--out"], ["--out"]), stdout, stderr);
+                    return Keygen(Options.Parse(args, ["--out"], ["--out"], ["--allow-unprotected"]), stdout, stderr);
                 case "encrypt":
                     return Encrypt(Options.Parse(args, ["--key", "--in", "--out", "--mode", "--aead"], ["--key", "--in", "--out"]), stdout, stderr, probe, hooks);
                 case "decrypt":
@@ -80,43 +124,48 @@ public static class CliApp
                 case "verify":
                     return Verify(Options.Parse(args, ["--key", "--in"], ["--key", "--in"]), stdout, stderr, probe);
                 case "profile":
-                    return Profile(Options.Parse(args, ["--out"], ["--out"]), stdout, hooks);
-                case "info":
-                    return Info(Options.Parse(args, ["--in"], ["--in"]), stdout);
+                    return Profile(Options.Parse(args, ["--out"], ["--out"]), stdout, stderr, hooks);
+                case "inspect":
+                    return Inspect(Options.Parse(args, ["--in", "--key"], ["--in"]), stdout, stderr, probe);
                 case "platform":
-                    return Platform(Options.Parse(args, ["--out"], []), stdout, hooks);
+                    return Platform(Options.Parse(args, ["--out"], []), stdout, stderr, hooks);
                 default:
-                    throw new CliException(Usage, $"unknown command '{args[0]}'");
+                    throw new CliException(Usage, $"unknown command '{args[0]}'; run 'dcl help'");
             }
         }
         catch (CliException ex)
         {
-            stderr.WriteLine("error: " + ex.Message);
+            Say(stderr, "error: " + ex.Message);
             return ex.ExitCode;
         }
-        catch (EnvelopeFormatException ex)
+        catch (ContainerFormatException ex)
         {
-            stderr.WriteLine($"error: envelope format rejected: {ex.Reason}");
+            Say(stderr, $"error: container format rejected: {ex.Reason}");
             return Format;
         }
         catch (DecryptionFailedException)
         {
-            stderr.WriteLine("error: " + DecryptionFailedException.ConstantMessage);
+            Say(stderr, "error: " + DecryptionFailedException.ConstantMessage);
             return AuthFailed;
         }
         catch (PlatformNotSupportedException)
         {
-            stderr.WriteLine("error: the requested AEAD algorithm is not supported on this platform (no fallback)");
+            Say(stderr, "error: the requested AEAD algorithm is not supported on this platform (no fallback)");
             return IoError;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            stderr.WriteLine($"error: IO failure ({ex.GetType().Name}): {ex.Message}");
+            Say(stderr, $"error: IO failure ({ex.GetType().Name}): {ex.Message}");
             return IoError;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (OutOfMemoryException)
         {
-            stderr.WriteLine($"error: unexpected failure ({ex.GetType().Name})");
+            Say(stderr, "error: not enough memory");
+            return IoError;
+        }
+        catch (Exception ex)
+        {
+            Say(stderr, $"error: unexpected failure ({ex.GetType().Name})");
             return IoError;
         }
     }
@@ -126,19 +175,19 @@ public static class CliApp
 
     private static int Keygen(Options o, TextWriter stdout, TextWriter stderr)
     {
-        var restricted = KeyFiles.Create(o.Get("--out"));
-        if (!restricted)
+        using var guard = CancelGuard.Register();
+        if (!KeyFiles.Create(o.Get("--out"), o.Has("--allow-unprotected")))
         {
-            stderr.WriteLine("warning: could not restrict the key file permissions; restrict them manually");
+            Say(stderr, "warning: this file system does not restrict the key file to its owner; anyone with access to it can read the key");
         }
 
-        stdout.WriteLine("key file created (32 random bytes, contents not shown)");
+        Say(stdout, "key file created (32 random bytes, contents not shown)");
         return Ok;
     }
 
     private static int Encrypt(Options o, TextWriter stdout, TextWriter stderr, Func<AeadAlgorithm, bool> probe, WriteHooks? hooks)
     {
-        var mode = o.GetOrDefault("--mode", "dcl") switch
+        var mode = o.GetOrDefault("--mode", "aead") switch
         {
             "dcl" => DclMode.DclInsideAead,
             "aead" => DclMode.AeadOnly,
@@ -158,22 +207,27 @@ public static class CliApp
 
         byte[]? key = null;
         byte[]? plaintext = null;
-        byte[]? envelope = null;
+        byte[]? container = null;
         using var guard = CancelGuard.Register();
         try
         {
-            key = InputFiles.ReadKey(o.Get("--key"), stderr.WriteLine);
-            plaintext = InputFiles.ReadAll(o.Get("--in"), EnvelopeLimits.MaxPlaintextLength, Usage, "the input exceeds the 64 MiB limit");
-            envelope = DclEnvelope.Encrypt(key, plaintext, new EncryptionOptions(mode, algorithm));
-            OutputWriter.WriteNew(output, envelope, hooks);
-            stdout.WriteLine($"encrypted {plaintext.Length} bytes into {envelope.Length} bytes (mode {(byte)mode}, aead {(byte)algorithm})");
+            key = InputFiles.ReadKey(o.Get("--key"), m => Say(stderr, m));
+            plaintext = InputFiles.ReadAll(o.Get("--in"), ContainerLimits.MaxPlaintextLength, Usage, "the input exceeds the 64 MiB limit");
+            container = DclContainer.Encrypt(key, plaintext, new EncryptionOptions(mode, algorithm));
+            Write(output, container, hooks, stderr);
+            Say(stdout, $"encrypted {plaintext.Length} bytes into {container.Length} bytes (mode {(byte)mode}, aead {(byte)algorithm})");
+            if (mode == DclMode.DclInsideAead)
+            {
+                Say(stdout, "note: the DCL-128 layer is experimental and adds no security; the protection is the standard AEAD");
+            }
+
             return Ok;
         }
         finally
         {
             Zero(key);
             Zero(plaintext);
-            Zero(envelope);
+            Zero(container);
         }
     }
 
@@ -185,11 +239,11 @@ public static class CliApp
         using var guard = CancelGuard.Register();
         try
         {
-            var envelope = ReadEnvelope(o.Get("--in"), probe);
-            key = InputFiles.ReadKey(o.Get("--key"), stderr.WriteLine);
-            plaintext = DclEnvelope.Decrypt(key, envelope);
-            OutputWriter.WriteNew(output, plaintext, hooks);
-            stdout.WriteLine($"decrypted {plaintext.Length} bytes");
+            key = InputFiles.ReadKey(o.Get("--key"), m => Say(stderr, m)); // first: a wrong key file is a usage error whatever the container is
+            var container = ReadContainer(o.Get("--in"), probe);
+            plaintext = DclContainer.Decrypt(key, container);
+            Write(output, plaintext, hooks, stderr, ownerOnly: true);
+            Say(stdout, $"decrypted {plaintext.Length} bytes");
             return Ok;
         }
         finally
@@ -201,18 +255,18 @@ public static class CliApp
 
     private static int Verify(Options o, TextWriter stdout, TextWriter stderr, Func<AeadAlgorithm, bool> probe)
     {
-        var envelope = ReadEnvelope(o.Get("--in"), probe);
         byte[]? key = null;
         try
         {
-            key = InputFiles.ReadKey(o.Get("--key"), stderr.WriteLine);
-            if (DclEnvelope.VerifyAuthentication(key, envelope))
+            key = InputFiles.ReadKey(o.Get("--key"), m => Say(stderr, m));
+            var container = ReadContainer(o.Get("--in"), probe);
+            if (DclContainer.VerifyAuthentication(key, container))
             {
-                stdout.WriteLine("authentic (tag verified; nothing was decrypted or written)");
+                Say(stdout, "authentic (tag verified; nothing was decrypted or written)");
                 return Ok;
             }
 
-            stderr.WriteLine("error: " + DecryptionFailedException.ConstantMessage);
+            Say(stderr, "error: " + DecryptionFailedException.ConstantMessage);
             return AuthFailed;
         }
         finally
@@ -221,10 +275,10 @@ public static class CliApp
         }
     }
 
-    private static int Profile(Options o, TextWriter stdout, WriteHooks? hooks)
+    private static int Profile(Options o, TextWriter stdout, TextWriter stderr, WriteHooks? hooks)
     {
         var output = OutputWriter.RequireFresh(o.Get("--out"));
-        var profile = DclEnvelope.GenerateProfile();
+        var profile = DclContainer.GenerateProfile();
         var serializer = new CipherProfileSerializer(new ProfileValidator());
         var canonical = serializer.Serialize(profile);
         var sb = new StringBuilder();
@@ -240,36 +294,77 @@ public static class CliApp
             sb.AppendLine($"round {i + 1}: " + string.Join(", ", profile.Rounds[i].Transformations.Select(t => t.ToString())));
         }
 
-        OutputWriter.WriteNew(output, Encoding.UTF8.GetBytes(sb.ToString()), hooks);
-        stdout.WriteLine($"profile summary written ({profile.Rounds.Length} rounds, {profile.TransformationCount} transformations)");
+        using var guard = CancelGuard.Register();
+        Write(output, Encoding.UTF8.GetBytes(sb.ToString()), hooks, stderr);
+        Say(stdout, $"profile summary written ({profile.Rounds.Length} rounds, {profile.TransformationCount} transformations)");
         return Ok;
     }
 
-    private static int Info(Options o, TextWriter stdout)
+    private static int Inspect(Options o, TextWriter stdout, TextWriter stderr, Func<AeadAlgorithm, bool> probe)
     {
-        var (head, length) = InputFiles.ReadHead(o.Get("--in"), EnvelopeLimits.HeaderLength);
-        var h = HeaderInfo.Parse(head, length);
-        stdout.WriteLine("magic: DCLX");
-        stdout.WriteLine("version: 0");
-        stdout.WriteLine($"mode: {(byte)h.Mode} ({h.Mode})");
-        stdout.WriteLine($"aead: {(byte)h.Algorithm} ({h.Algorithm})");
-        stdout.WriteLine($"generator_version: {h.GeneratorVersion}");
-        stdout.WriteLine($"salt_hex: {Convert.ToHexStringLower(h.Salt)}");
-        stdout.WriteLine($"nonce_hex: {Convert.ToHexStringLower(h.Nonce)}");
-        stdout.WriteLine($"seed_hex: {Convert.ToHexStringLower(h.Seed)}");
-        stdout.WriteLine($"payload_length: {h.PayloadLength}");
-        stdout.WriteLine($"file_length: {h.FileLength}");
-        stdout.WriteLine("authenticity: not checked (info reads the public header only and never a key)");
-        return Ok;
+        byte[]? key = null;
+        try
+        {
+            // One read of the file: with --key the header shown is the header that is verified.
+            byte[]? container = null;
+            ContainerInfo header;
+            long length;
+            if (o.Has("--key"))
+            {
+                key = InputFiles.ReadKey(o.Get("--key"), m => Say(stderr, m));
+                container = ReadContainer(o.Get("--in"), probe);
+                length = container.Length;
+                header = DclContainer.ReadHeader(container, length);
+            }
+            else
+            {
+                (var head, length) = InputFiles.ReadHead(o.Get("--in"), ContainerLimits.HeaderLength);
+                header = DclContainer.ReadHeader(head, length);
+            }
+
+            bool? authentic = container is null ? null : DclContainer.VerifyAuthentication(key!, container);
+            stdout.WriteLine(authentic == true
+                ? "status: AUTHENTICATED (the fields below and the ciphertext are authentic for this key)"
+                : "status: UNAUTHENTICATED public metadata (anyone could have written the fields below)");
+            stdout.WriteLine($"format: DCL container version {ContainerLimits.FormatVersion}");
+            stdout.WriteLine($"mode: {(byte)header.Mode} ({(header.Mode == DclMode.AeadOnly ? "standard AEAD only" : "EXPERIMENTAL DCL-128 layer inside standard AEAD")})");
+            stdout.WriteLine($"aead: {(byte)header.Algorithm} ({(header.Algorithm == AeadAlgorithm.Aes256Gcm ? "AES-256-GCM" : "ChaCha20-Poly1305")})");
+            stdout.WriteLine($"key_schedule_version: {ContainerLimits.KeyScheduleVersion}");
+            stdout.WriteLine($"generator_version: {header.GeneratorVersion}");
+            stdout.WriteLine($"salt_hex: {Convert.ToHexStringLower(header.Salt.AsSpan())}");
+            stdout.WriteLine($"nonce_hex: {Convert.ToHexStringLower(header.Nonce.AsSpan())}");
+            stdout.WriteLine($"seed_hex: {Convert.ToHexStringLower(header.Seed.AsSpan())}");
+            stdout.WriteLine($"payload_length: {header.PayloadLength}");
+            stdout.WriteLine($"file_length: {length}");
+            stdout.WriteLine("not_visible: file name, content (never stored in clear)");
+            switch (authentic)
+            {
+                case null:
+                    stdout.WriteLine("authentication: not checked (pass --key to check it)");
+                    return Ok;
+                case true:
+                    stdout.WriteLine("authentication: verified");
+                    return Ok;
+                default:
+                    stdout.WriteLine("authentication: FAILED (wrong key or modified container)");
+                    Say(stderr, "error: " + DecryptionFailedException.ConstantMessage);
+                    return AuthFailed;
+            }
+        }
+        finally
+        {
+            Zero(key);
+        }
     }
 
-    private static int Platform(Options o, TextWriter stdout, WriteHooks? hooks)
+    private static int Platform(Options o, TextWriter stdout, TextWriter stderr, WriteHooks? hooks)
     {
         var text = PlatformReport.Build();
         if (o.Has("--out"))
         {
-            OutputWriter.WriteNew(o.Get("--out"), Encoding.UTF8.GetBytes(text), hooks);
-            stdout.WriteLine("platform report written");
+            using var guard = CancelGuard.Register();
+            Write(o.Get("--out"), Encoding.UTF8.GetBytes(text), hooks, stderr);
+            Say(stdout, "platform report written");
         }
         else
         {
@@ -279,18 +374,42 @@ public static class CliApp
         return Ok;
     }
 
-    private static byte[] ReadEnvelope(string path, Func<AeadAlgorithm, bool> probe)
+    private static void Write(string output, ReadOnlySpan<byte> data, WriteHooks? hooks, TextWriter stderr, bool ownerOnly = false)
     {
-        var envelope = InputFiles.ReadAll(path, EnvelopeLimits.Overhead + (long)EnvelopeLimits.MaxPayloadLength, Format, "envelope format rejected: file exceeds the maximum envelope length");
+        if (OutputWriter.WriteNew(output, data, hooks, ownerOnly) is { } leftover)
+        {
+            Say(stderr, $"warning: the output is complete, but its second name '{leftover}' could not be removed; delete it");
+        }
+    }
 
-        // The public structure is judged first (exit 3); only a well-formed envelope is then checked against the platform (exit 5).
-        var header = HeaderInfo.Parse(envelope.AsSpan(0, Math.Min(envelope.Length, EnvelopeLimits.HeaderLength)), envelope.Length);
+    /// <summary>Writes a status or error line; a closed or full console must not turn a finished operation into a reported failure.</summary>
+    private static void Say(TextWriter writer, string line)
+    {
+        try
+        {
+            writer.WriteLine(line);
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or UnauthorizedAccessException)
+        {
+            // The exit code carries the result.
+        }
+    }
+
+    private static byte[] ReadContainer(string path, Func<AeadAlgorithm, bool> probe)
+    {
+        // The header alone first: a large file that is not a container is rejected with the specified reason and without reading it.
+        var (head, length) = InputFiles.ReadHead(path, ContainerLimits.HeaderLength);
+        _ = DclContainer.ReadHeader(head, length);
+        var container = InputFiles.ReadAll(path, ContainerLimits.MaxContainerLength, Format, "container format rejected: file exceeds the maximum container length");
+
+        // The public structure is judged first (exit 3); only a well-formed container is then checked against the platform (exit 5).
+        var header = DclContainer.ReadHeader(container, container.Length);
         if (!probe(header.Algorithm))
         {
-            throw new CliException(IoError, "the envelope's AEAD algorithm is not supported on this platform (no fallback)");
+            throw new CliException(IoError, "the container's AEAD algorithm is not supported on this platform (no fallback)");
         }
 
-        return envelope;
+        return container;
     }
 
     private static void Zero(byte[]? data)
@@ -305,15 +424,26 @@ public static class CliApp
     {
         private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
 
-        public static Options Parse(string[] args, string[] allowed, string[] required)
+        public static Options Parse(string[] args, string[] allowed, string[] required, params string[] flags)
         {
             var o = new Options();
             for (var i = 1; i < args.Length; i += 2)
             {
                 var name = args[i];
+                if (Array.IndexOf(flags, name) >= 0)
+                {
+                    if (!o._values.TryAdd(name, string.Empty))
+                    {
+                        throw new CliException(Usage, $"option '{name}' given twice");
+                    }
+
+                    i--; // a flag has no value
+                    continue;
+                }
+
                 if (Array.IndexOf(allowed, name) < 0)
                 {
-                    throw new CliException(Usage, $"unknown option '{name}' for '{args[0]}'");
+                    throw new CliException(Usage, $"unknown option '{name}'; run 'dcl help {args[0]}'");
                 }
 
                 if (i + 1 >= args.Length)
@@ -331,7 +461,7 @@ public static class CliApp
             {
                 if (!o._values.ContainsKey(name))
                 {
-                    throw new CliException(Usage, $"missing required option '{name}'");
+                    throw new CliException(Usage, $"missing required option '{name}'; run 'dcl help {args[0]}'");
                 }
             }
 

@@ -12,7 +12,10 @@
     <WarningsAsErrors>$(WarningsAsErrors);CA5350;CA5351;CA5394</WarningsAsErrors>
     <RootNamespace>DCL.Cli</RootNamespace>
     <AssemblyName>dcl</AssemblyName>
+    <Version>0.8.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
     <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

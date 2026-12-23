@@ -4,25 +4,40 @@ using System.Security.Principal;
 
 namespace DCL.Cli;
 
-/// <summary>Creation of a new key file with owner-only permissions applied at creation, and a best-effort check of the permissions of an existing key file.</summary>
+/// <summary>Creation of a new key file with owner-only permissions applied at creation and verified before the key is written, and a best-effort check of an existing key file.</summary>
 internal static class KeyFiles
 {
+    /// <summary>Gets or sets a replacement for the permission check on the current thread (tests only: simulates a file system that ignores permissions).</summary>
+    [field: ThreadStatic]
+    internal static Func<FileStream, bool>? CheckForTests { get; set; }
+
     /// <summary>
-    /// Creates a new 32-byte random key file through ONE handle: the file is created with <see cref="FileMode.CreateNew"/> and, on Windows, with an owner-only
-    /// protected ACL set at creation (so there is no window with inherited permissions); on Unix the creation mode is 0600. The key is written through the same
-    /// handle. On failure the file this call created is zero-filled through that handle and deleted. Returns whether the restriction was applied. Prints and logs no key byte.
+    /// Creates a new 32-byte random key file through ONE handle: <see cref="FileMode.CreateNew"/> with an owner-only protected ACL (Windows) or mode 0600 (Unix) set at
+    /// creation, so there is no window with inherited permissions. The permissions are then read back through that handle: a file system without access control
+    /// (FAT32, exFAT, some network and bridge file systems) accepts the request and ignores it. In that case nothing is written, the empty file is removed and the command
+    /// fails, unless <paramref name="allowUnprotected"/> is set. Returns whether the file is owner-only. Prints and logs no key byte.
     /// </summary>
-    public static bool Create(string path)
+    public static bool Create(string path, bool allowUnprotected)
     {
         var full = OutputWriter.RequireFresh(path);
         var key = GC.AllocateArray<byte>(32, pinned: true); // pinned (review F4): no relocated, unzeroed copy
-        RandomNumberGenerator.Fill(key);
         FileStream? stream = null;
+        long written = 0;
+        using var tracked = OutputWriter.Track();
         try
         {
-            stream = OpenRestricted(full, out var restricted);
+            stream = OpenRestricted(full);
+            var restricted = (CheckForTests ?? IsOwnerOnly)(stream);
+            if (!restricted && !allowUnprotected)
+            {
+                throw new CliException(CliApp.IoError, "the file system does not enforce owner-only permissions, so the key file would be readable by others; nothing was written. Choose another location or pass --allow-unprotected");
+            }
+
+            RandomNumberGenerator.Fill(key);
+            written = key.Length;
             stream.Write(key);
             stream.Flush(true);
+            tracked.Commit();
             stream.Dispose();
             stream = null;
             return restricted;
@@ -32,7 +47,7 @@ internal static class KeyFiles
             if (stream is not null)
             {
                 // The stream exists only if this call created the file: it is the only file that is removed.
-                OutputWriter.Discard(stream, full, key.Length, null);
+                OutputWriter.Discard(stream, full, written, null);
             }
 
             throw;
@@ -43,7 +58,7 @@ internal static class KeyFiles
         }
     }
 
-    private static FileStream OpenRestricted(string full, out bool restricted)
+    private static FileStream OpenRestricted(string full)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -53,21 +68,49 @@ internal static class KeyFiles
                 var security = new FileSecurity();
                 security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
                 security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, AccessControlType.Allow));
-                restricted = true;
                 return new FileInfo(full).Create(FileMode.CreateNew, FileSystemRights.Write | FileSystemRights.ReadPermissions | FileSystemRights.ChangePermissions | FileSystemRights.Delete, FileShare.None, 1, FileOptions.None, security);
             }
 
-            restricted = false;
             return new FileStream(full, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, BufferSize = 1 });
         }
 
-        restricted = true;
         return new FileStream(full, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, BufferSize = 1, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite });
+    }
+
+    /// <summary>Reads the effective permissions back through the open handle. Anything that cannot be read or is broader than the owner is "not owner-only".</summary>
+    private static bool IsOwnerOnly(FileStream stream)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var user = WindowsIdentity.GetCurrent().User;
+                return user is not null && GrantsOnly(stream.GetAccessControl(), user);
+            }
+
+            return IsOwnerOnly(File.GetUnixFileMode(stream.SafeFileHandle));
+        }
+        catch (Exception ex) when (IsCheckFailure(ex))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>True when no group or other permission bit is set.</summary>
+    internal static bool IsOwnerOnly(UnixFileMode mode) =>
+        (mode & ~(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute)) == 0;
+
+    /// <summary>True when the ACL is protected from inheritance and grants access to <paramref name="user"/> alone (a missing ACL grants access to everyone).</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static bool GrantsOnly(FileSecurity security, SecurityIdentifier user)
+    {
+        var allowed = security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().Where(r => r.AccessControlType == AccessControlType.Allow).ToList();
+        return security.AreAccessRulesProtected && allowed.Count > 0 && allowed.TrueForAll(r => r.IdentityReference.Equals(user));
     }
 
     /// <summary>
     /// Best effort: returns a warning when the key file's permissions allow principals other than the current user (and the always-privileged SYSTEM and Administrators) to
-    /// read it, or <see langword="null"/> when nothing broader was found or the check is not possible. Never reads the key.
+    /// read it, or when they cannot be checked; <see langword="null"/> when nothing broader was found. Never reads the key.
     /// </summary>
     public static string? PermissionWarning(string path)
     {
@@ -96,15 +139,16 @@ internal static class KeyFiles
                 return null;
             }
 
-            var mode = File.GetUnixFileMode(path);
-            const UnixFileMode Others = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
-            return (mode & Others) != 0
-                ? "warning: the key file is accessible by group or others (permissions broader than the current user); run chmod 600 on it"
-                : null;
+            return IsOwnerOnly(File.GetUnixFileMode(path))
+                ? null
+                : "warning: the key file is accessible by group or others (permissions broader than the current user); run chmod 600 on it";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or PlatformNotSupportedException or ArgumentException)
+        catch (Exception ex) when (IsCheckFailure(ex))
         {
-            return null;
+            return "warning: the permissions of the key file could not be checked on this file system";
         }
     }
+
+    private static bool IsCheckFailure(Exception ex) =>
+        ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or ArgumentException or System.ComponentModel.Win32Exception or PrivilegeNotHeldException;
 }

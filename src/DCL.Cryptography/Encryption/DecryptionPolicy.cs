@@ -4,7 +4,7 @@ namespace DCL.Cryptography.Encryption;
 
 /// <summary>
 /// The caller's decryption policy (AEAD_SPECIFICATION.md section 5, step 2): allowed modes, AEAD algorithms and generator versions and a maximum payload length.
-/// A header that does not match is rejected with <see cref="EnvelopeFormatException"/>; there is no fallback. Immutable; holds no secret.
+/// A header that does not match is rejected with <see cref="ContainerFormatException"/>; there is no fallback. Immutable; holds no secret.
 /// The generator-version rule applies to mode 2 only (mode 1 carries generator version 0 and no profile).
 /// </summary>
 public sealed class DecryptionPolicy
@@ -19,15 +19,15 @@ public sealed class DecryptionPolicy
     /// <summary>Initializes a policy; a <see langword="null"/> argument selects the default for that item.</summary>
     /// <param name="allowedModes">Allowed modes (default both); must not be empty.</param>
     /// <param name="allowedAlgorithms">Allowed AEAD algorithms (default both); must not be empty.</param>
-    /// <param name="allowedGeneratorVersions">Allowed generator versions for mode 2 (default 4); must not be empty. In M07 only version 4 exists, so 4 is the only accepted value.</param>
+    /// <param name="allowedGeneratorVersions">Allowed generator versions for mode 2 (default 4); must not be empty. Only version 4 exists in container version 1, so 4 is the only accepted value.</param>
     /// <param name="maxPayloadLength">Maximum payload length in bytes, 0 to the hard cap.</param>
-    /// <exception cref="ArgumentException">A set is empty or holds an undefined value, or a generator version other than 4 is given (V4 only in M07).</exception>
+    /// <exception cref="ArgumentException">A set is empty or holds an undefined value, or a generator version other than 4 is given (V4 only).</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxPayloadLength"/> is negative or above the hard cap.</exception>
     public DecryptionPolicy(
         IEnumerable<DclMode>? allowedModes = null,
         IEnumerable<AeadAlgorithm>? allowedAlgorithms = null,
         IEnumerable<ushort>? allowedGeneratorVersions = null,
-        int maxPayloadLength = EnvelopeLimits.MaxPayloadLength)
+        int maxPayloadLength = ContainerLimits.MaxPayloadLength)
     {
         _modes = allowedModes is null ? [DclMode.AeadOnly, DclMode.DclInsideAead] : allowedModes.Distinct().ToArray();
         _algorithms = allowedAlgorithms is null ? [AeadAlgorithm.Aes256Gcm, AeadAlgorithm.ChaCha20Poly1305] : allowedAlgorithms.Distinct().ToArray();
@@ -40,10 +40,10 @@ public sealed class DecryptionPolicy
 
         if (_generatorVersions.Any(v => v != 4))
         {
-            throw new ArgumentException("Only generator version 4 is supported in M07.", nameof(allowedGeneratorVersions));
+            throw new ArgumentException("Only generator version 4 is supported in container version 1.", nameof(allowedGeneratorVersions));
         }
 
-        if (maxPayloadLength is < 0 or > EnvelopeLimits.MaxPayloadLength)
+        if (maxPayloadLength is < 0 or > ContainerLimits.MaxPayloadLength)
         {
             throw new ArgumentOutOfRangeException(nameof(maxPayloadLength));
         }

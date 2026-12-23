@@ -1,0 +1,17 @@
+dcl 0.8.0 (container format 1, key schedule 1, generator 4)
+DCL platform support (measured by the running process, not assumed)
+os_description: Microsoft Windows 10.0.26200
+os_architecture: X64
+process_architecture: X64
+framework_description: .NET 10.0.12
+runtime_version: 10.0.12
+logical_processors: 20
+AesGcm.IsSupported: True
+ChaCha20Poly1305.IsSupported: True
+System.Runtime.Intrinsics.X86.Aes.IsSupported: True
+System.Runtime.Intrinsics.Arm.Aes.IsSupported: False
+System.Runtime.Intrinsics.X86.Pclmulqdq.IsSupported: True
+note: the library never falls back to another algorithm; an unsupported AEAD makes the command fail (exit 5).
+52 round trips (file x mode x algorithm)
+cancellation: 36 runs, exit codes {130: 34, 0: 2}, 2 complete outputs, 34 without output
+CHECKS 646, FAILED 0

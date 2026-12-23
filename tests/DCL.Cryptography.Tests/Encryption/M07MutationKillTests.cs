@@ -116,7 +116,7 @@ public sealed class M07MutationKillTests
         }
     }
 
-    // ---------------------------------------------------------------- envelope header (H09, H10, H25)
+    // ---------------------------------------------------------------- container header (H09, H10, H25)
 
     [Theory]
     [InlineData(0)]
@@ -124,51 +124,51 @@ public sealed class M07MutationKillTests
     [InlineData(255)]
     public void H09_H10_an_undefined_aead_id_is_rejected_by_the_structure_check_not_by_the_policy(byte aeadId)
     {
-        var envelope = DclEnvelope.Encrypt(Mk, Random(40), EncryptionOptions.Default);
-        var tampered = Flip(envelope, EnvelopeHeader.AeadIdOffset, (byte)(envelope[EnvelopeHeader.AeadIdOffset] ^ aeadId));
-        Assert.Equal(aeadId, tampered[EnvelopeHeader.AeadIdOffset]);
-        var ex = Assert.Throws<EnvelopeFormatException>(() => DclEnvelope.Decrypt(Mk, tampered));
-        Assert.Equal(EnvelopeFormatReason.AeadId, ex.Reason);
-        ex = Assert.Throws<EnvelopeFormatException>(() => EnvelopeHeader.Parse(tampered));
-        Assert.Equal(EnvelopeFormatReason.AeadId, ex.Reason);
+        var container = DclContainer.Encrypt(Mk, Random(40), Dcl2);
+        var tampered = Flip(container, ContainerHeader.AeadIdOffset, (byte)(container[ContainerHeader.AeadIdOffset] ^ aeadId));
+        Assert.Equal(aeadId, tampered[ContainerHeader.AeadIdOffset]);
+        var ex = Assert.Throws<ContainerFormatException>(() => DclContainer.Decrypt(Mk, tampered));
+        Assert.Equal(ContainerFormatReason.AeadId, ex.Reason);
+        ex = Assert.Throws<ContainerFormatException>(() => ContainerHeader.Parse(tampered));
+        Assert.Equal(ContainerFormatReason.AeadId, ex.Reason);
     }
 
     [Theory]
     [InlineData(DclMode.AeadOnly, -1, false)]
     [InlineData(DclMode.AeadOnly, 0, true)]
-    [InlineData(DclMode.AeadOnly, EnvelopeLimits.MaxPlaintextLength, true)]
-    [InlineData(DclMode.AeadOnly, EnvelopeLimits.MaxPlaintextLength + 1L, false)]
+    [InlineData(DclMode.AeadOnly, ContainerLimits.MaxPlaintextLength, true)]
+    [InlineData(DclMode.AeadOnly, ContainerLimits.MaxPlaintextLength + 1L, false)]
     [InlineData(DclMode.DclInsideAead, -16, false)]
     [InlineData(DclMode.DclInsideAead, 0, false)]
     [InlineData(DclMode.DclInsideAead, 16, true)]
     public void H25_the_payload_length_predicate_has_exact_bounds(DclMode mode, long length, bool expected)
     {
-        Assert.Equal(expected, EnvelopeHeader.IsValidPayloadLength(mode, length));
+        Assert.Equal(expected, ContainerHeader.IsValidPayloadLength(mode, length));
     }
 
     [Theory]
     [InlineData(DclMode.DclInsideAead, 8, false)]
     [InlineData(DclMode.DclInsideAead, 24, false)]
     [InlineData(DclMode.DclInsideAead, 32, true)]
-    [InlineData(DclMode.DclInsideAead, EnvelopeLimits.MaxPayloadLength, true)]
-    [InlineData(DclMode.DclInsideAead, EnvelopeLimits.MaxPayloadLength + 1L, false)]
-    [InlineData(DclMode.DclInsideAead, EnvelopeLimits.MaxPayloadLength + 16L, false)]
+    [InlineData(DclMode.DclInsideAead, ContainerLimits.MaxPayloadLength, true)]
+    [InlineData(DclMode.DclInsideAead, ContainerLimits.MaxPayloadLength + 1L, false)]
+    [InlineData(DclMode.DclInsideAead, ContainerLimits.MaxPayloadLength + 16L, false)]
     public void H30_H32_mode_2_payload_lengths_must_be_multiples_of_16_within_the_cap(DclMode mode, long length, bool expected)
     {
-        Assert.Equal(expected, EnvelopeHeader.IsValidPayloadLength(mode, length));
+        Assert.Equal(expected, ContainerHeader.IsValidPayloadLength(mode, length));
     }
 
     [Theory]
-    [InlineData(0, 89)]
-    [InlineData(89, 200)]
-    [InlineData(90, 89)]
-    [InlineData(90, 0)]
-    public void H37_H38_a_header_or_claimed_total_below_90_bytes_is_TooShort(int headerLength, long totalLength)
+    [InlineData(0, 95)]
+    [InlineData(95, 200)]
+    [InlineData(96, 95)]
+    [InlineData(96, 0)]
+    public void H37_H38_a_header_or_claimed_total_below_96_bytes_is_TooShort(int headerLength, long totalLength)
     {
-        var envelope = DclEnvelope.Encrypt(Mk, Random(20), EncryptionOptions.Default);
-        var ex = Assert.Throws<EnvelopeFormatException>(() => EnvelopeHeader.Parse(envelope.AsSpan(0, headerLength), totalLength));
-        Assert.Equal(EnvelopeFormatReason.TooShort, ex.Reason);
-        Assert.Equal(EnvelopeFormatReason.TooShort, Assert.Throws<EnvelopeFormatException>(() => DclEnvelope.Decrypt(Mk, new byte[89])).Reason);
+        var container = DclContainer.Encrypt(Mk, Random(20), Dcl2);
+        var ex = Assert.Throws<ContainerFormatException>(() => ContainerHeader.Parse(container.AsSpan(0, headerLength), totalLength));
+        Assert.Equal(ContainerFormatReason.TooShort, ex.Reason);
+        Assert.Equal(ContainerFormatReason.TooShort, Assert.Throws<ContainerFormatException>(() => DclContainer.Decrypt(Mk, new byte[95])).Reason);
     }
 
     // ---------------------------------------------------------------- policy (H47, H48, P14)
@@ -176,16 +176,16 @@ public sealed class M07MutationKillTests
     [Fact]
     public void H47_H48_the_policy_payload_cap_is_inclusive_in_both_modes()
     {
-        var m2 = DclEnvelope.Encrypt(Mk, Random(0), new EncryptionOptions(DclMode.DclInsideAead)); // payload 16
-        Assert.Equal(16, m2.Length - EnvelopeLimits.Overhead);
-        Assert.Empty(DclEnvelope.Decrypt(Mk, m2, new DecryptionPolicy(maxPayloadLength: 16)));
-        Assert.Equal(EnvelopeFormatReason.PolicyPayloadLength, Assert.Throws<EnvelopeFormatException>(() => DclEnvelope.Decrypt(Mk, m2, new DecryptionPolicy(maxPayloadLength: 15))).Reason);
-        Assert.True(DclEnvelope.VerifyAuthentication(Mk, m2, new DecryptionPolicy(maxPayloadLength: 16)));
-        Assert.Equal(EnvelopeFormatReason.PolicyPayloadLength, Assert.Throws<EnvelopeFormatException>(() => DclEnvelope.VerifyAuthentication(Mk, m2, new DecryptionPolicy(maxPayloadLength: 15))).Reason);
+        var m2 = DclContainer.Encrypt(Mk, Random(0), new EncryptionOptions(DclMode.DclInsideAead)); // payload 16
+        Assert.Equal(16, m2.Length - ContainerLimits.Overhead);
+        Assert.Empty(DclContainer.Decrypt(Mk, m2, new DecryptionPolicy(maxPayloadLength: 16)));
+        Assert.Equal(ContainerFormatReason.PolicyPayloadLength, Assert.Throws<ContainerFormatException>(() => DclContainer.Decrypt(Mk, m2, new DecryptionPolicy(maxPayloadLength: 15))).Reason);
+        Assert.True(DclContainer.VerifyAuthentication(Mk, m2, new DecryptionPolicy(maxPayloadLength: 16)));
+        Assert.Equal(ContainerFormatReason.PolicyPayloadLength, Assert.Throws<ContainerFormatException>(() => DclContainer.VerifyAuthentication(Mk, m2, new DecryptionPolicy(maxPayloadLength: 15))).Reason);
 
-        var m1 = DclEnvelope.Encrypt(Mk, Random(100), new EncryptionOptions(DclMode.AeadOnly));
-        Assert.Equal(100, DclEnvelope.Decrypt(Mk, m1, new DecryptionPolicy(maxPayloadLength: 100)).Length);
-        Assert.Equal(EnvelopeFormatReason.PolicyPayloadLength, Assert.Throws<EnvelopeFormatException>(() => DclEnvelope.Decrypt(Mk, m1, new DecryptionPolicy(maxPayloadLength: 99))).Reason);
+        var m1 = DclContainer.Encrypt(Mk, Random(100), new EncryptionOptions(DclMode.AeadOnly));
+        Assert.Equal(100, DclContainer.Decrypt(Mk, m1, new DecryptionPolicy(maxPayloadLength: 100)).Length);
+        Assert.Equal(ContainerFormatReason.PolicyPayloadLength, Assert.Throws<ContainerFormatException>(() => DclContainer.Decrypt(Mk, m1, new DecryptionPolicy(maxPayloadLength: 99))).Reason);
     }
 
     [Fact]
@@ -256,35 +256,35 @@ public sealed class M07MutationKillTests
         }
     }
 
-    // ---------------------------------------------------------------- envelope core (C02, C03, C06, C11, C12, C14, C22, C52, C60, C62, C72)
+    // ---------------------------------------------------------------- container core (C02, C03, C06, C11, C12, C14, C22, C52, C60, C62, C72)
 
     [Fact]
-    public void C02_C03_a_wrong_master_key_length_is_an_ArgumentException_even_before_the_envelope_is_parsed()
+    public void C02_C03_a_wrong_master_key_length_is_an_ArgumentException_even_before_the_container_is_parsed()
     {
         var garbage = new byte[200];
         foreach (var keyLength in new[] { 0, 31, 33 })
         {
-            Assert.Throws<ArgumentException>(() => DclEnvelope.Decrypt(new byte[keyLength], garbage));
-            Assert.Throws<ArgumentException>(() => DclEnvelope.VerifyAuthentication(new byte[keyLength], garbage));
-            Assert.Throws<ArgumentException>(() => DclEnvelope.Encrypt(new byte[keyLength], garbage));
+            Assert.Throws<ArgumentException>(() => DclContainer.Decrypt(new byte[keyLength], garbage));
+            Assert.Throws<ArgumentException>(() => DclContainer.VerifyAuthentication(new byte[keyLength], garbage));
+            Assert.Throws<ArgumentException>(() => DclContainer.Encrypt(new byte[keyLength], garbage));
         }
     }
 
     [Fact]
     public void C06_a_plaintext_above_64_MiB_is_an_ArgumentOutOfRangeException_in_both_modes()
     {
-        var big = new byte[EnvelopeLimits.MaxPlaintextLength + 1];
-        Assert.Throws<ArgumentOutOfRangeException>(() => DclEnvelope.Encrypt(Mk, big, new EncryptionOptions(DclMode.AeadOnly)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => DclEnvelope.Encrypt(Mk, big, new EncryptionOptions(DclMode.DclInsideAead)));
+        var big = new byte[ContainerLimits.MaxPlaintextLength + 1];
+        Assert.Throws<ArgumentOutOfRangeException>(() => DclContainer.Encrypt(Mk, big, new EncryptionOptions(DclMode.AeadOnly)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => DclContainer.Encrypt(Mk, big, new EncryptionOptions(DclMode.DclInsideAead)));
     }
 
     [Fact]
     public void C11_C12_null_options_and_null_policy_are_ArgumentNullExceptions()
     {
-        var envelope = DclEnvelope.Encrypt(Mk, Random(10));
-        Assert.Throws<ArgumentNullException>(() => EnvelopeCore.Encrypt(EnvelopeContext.Production, Mk, new byte[5], null!, null, CancellationToken.None));
-        Assert.Throws<ArgumentNullException>(() => EnvelopeCore.Decrypt(EnvelopeContext.Production, Mk, envelope, null!, CancellationToken.None));
-        Assert.Throws<ArgumentNullException>(() => EnvelopeCore.Verify(EnvelopeContext.Production, Mk, envelope, null!));
+        var container = DclContainer.Encrypt(Mk, Random(10), Dcl2);
+        Assert.Throws<ArgumentNullException>(() => ContainerCore.Encrypt(ContainerContext.Production, Mk, new byte[5], null!, null, CancellationToken.None));
+        Assert.Throws<ArgumentNullException>(() => ContainerCore.Decrypt(ContainerContext.Production, Mk, container, null!, CancellationToken.None));
+        Assert.Throws<ArgumentNullException>(() => ContainerCore.Verify(ContainerContext.Production, Mk, container, null!));
     }
 
     [Fact]
@@ -293,9 +293,9 @@ public sealed class M07MutationKillTests
         var log = new List<string>();
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        Assert.Throws<OperationCanceledException>(() => EnvelopeCore.Encrypt(SpyContext(log), Mk, Random(64), EncryptionOptions.Default, null, cts.Token));
+        Assert.Throws<OperationCanceledException>(() => ContainerCore.Encrypt(SpyContext(log), Mk, Random(64), Dcl2, null, cts.Token));
         Assert.Empty(log);
-        Assert.Throws<OperationCanceledException>(() => EnvelopeCore.Decrypt(SpyContext(log), Mk, DclEnvelope.Encrypt(Mk, Random(8)), DecryptionPolicy.Default, cts.Token));
+        Assert.Throws<OperationCanceledException>(() => ContainerCore.Decrypt(SpyContext(log), Mk, DclContainer.Encrypt(Mk, Random(8), Dcl2), DecryptionPolicy.Default, cts.Token));
         Assert.Empty(log);
     }
 
@@ -320,8 +320,8 @@ public sealed class M07MutationKillTests
     [InlineData(DclMode.AeadOnly, -1)]
     public void C22_a_layer_that_reports_a_structurally_invalid_payload_length_fails_uniformly(DclMode mode, int payloadLength)
     {
-        var context = new EnvelopeContext { Layer = new LyingLayer(payloadLength, 0) };
-        var ex = Assert.Throws<InvalidOperationException>(() => EnvelopeCore.Encrypt(context, Mk, Random(5), new EncryptionOptions(mode), null, CancellationToken.None));
+        var context = new ContainerContext { Layer = new LyingLayer(payloadLength, 0) };
+        var ex = Assert.Throws<InvalidOperationException>(() => ContainerCore.Encrypt(context, Mk, Random(5), new EncryptionOptions(mode), null, CancellationToken.None));
         Assert.Equal("The inner layer failed.", ex.Message);
     }
 
@@ -331,10 +331,19 @@ public sealed class M07MutationKillTests
     [InlineData(100)]
     public void C60_C62_a_layer_that_reports_a_plaintext_longer_than_the_payload_is_a_decryption_failure(int extra)
     {
-        var envelope = EnvelopeCore.Encrypt(new EnvelopeContext { Layer = new LyingLayer(17, 0) }, Mk, Random(17), new EncryptionOptions(DclMode.AeadOnly), null, CancellationToken.None);
-        Assert.Equal(17, envelope.Length - EnvelopeLimits.Overhead);
-        Assert.Equal(17, EnvelopeCore.Decrypt(new EnvelopeContext { Layer = new LyingLayer(17, 17) }, Mk, envelope, DecryptionPolicy.Default, CancellationToken.None).Length);
-        Assert.Throws<DecryptionFailedException>(() => EnvelopeCore.Decrypt(new EnvelopeContext { Layer = new LyingLayer(17, 17 + extra) }, Mk, envelope, DecryptionPolicy.Default, CancellationToken.None));
+        var container = ContainerCore.Encrypt(new ContainerContext { Layer = new LyingLayer(17, 0) }, Mk, Random(17), new EncryptionOptions(DclMode.AeadOnly), null, CancellationToken.None);
+        Assert.Equal(17, container.Length - ContainerLimits.Overhead);
+        Assert.Equal(17, ContainerCore.Decrypt(new ContainerContext { Layer = new LyingLayer(17, 17) }, Mk, container, DecryptionPolicy.Default, CancellationToken.None).Length);
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(new ContainerContext { Layer = new LyingLayer(17, 17 + extra) }, Mk, container, DecryptionPolicy.Default, CancellationToken.None));
+    }
+
+    [Fact]
+    public void M08_a_plaintext_above_64_MiB_is_a_decryption_failure_even_when_the_payload_is_legal()
+    {
+        const int Payload = ContainerLimits.MaxPayloadLength;
+        var container = ContainerCore.Encrypt(new ContainerContext { Layer = new LyingLayer(Payload, 0) }, Mk, Random(17), Dcl2, null, CancellationToken.None);
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(new ContainerContext { Layer = new LyingLayer(Payload, ContainerLimits.MaxPlaintextLength + 1) }, Mk, container, DecryptionPolicy.Default, CancellationToken.None));
+        Assert.Equal(ContainerLimits.MaxPlaintextLength, ContainerCore.Decrypt(new ContainerContext { Layer = new LyingLayer(Payload, ContainerLimits.MaxPlaintextLength) }, Mk, container, DecryptionPolicy.Default, CancellationToken.None).Length);
     }
 
     [Theory]
@@ -343,23 +352,20 @@ public sealed class M07MutationKillTests
     [InlineData(0)]
     public void C72_a_fixed_salt_or_nonce_of_the_wrong_length_is_rejected(int length)
     {
-        Assert.Throws<ArgumentException>(() => DclEnvelope.EncryptDeterministic(Mk, new byte[4], DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm, new byte[length], new byte[12], null));
-        Assert.Throws<ArgumentException>(() => DclEnvelope.EncryptDeterministic(Mk, new byte[4], DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm, new byte[32], new byte[length == 33 ? 13 : length == 31 ? 11 : 0], null));
+        Assert.Throws<ArgumentException>(() => DclContainer.EncryptDeterministic(Mk, new byte[4], DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm, new byte[length], new byte[12], null));
+        Assert.Throws<ArgumentException>(() => DclContainer.EncryptDeterministic(Mk, new byte[4], DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm, new byte[32], new byte[length == 33 ? 13 : length == 31 ? 11 : 0], null));
     }
 
-    /// <summary>Builds an envelope by hand whose header claims <paramref name="claimed"/> but whose body was sealed with <paramref name="actual"/> under the K_A of the claimed algorithm.</summary>
-    private static byte[] CrossAlgorithmEnvelope(AeadAlgorithm claimed, AeadAlgorithm actual)
+    /// <summary>Builds a container by hand whose header claims <paramref name="claimed"/> but whose body was sealed with <paramref name="actual"/> under the K_A of the claimed algorithm.</summary>
+    private static byte[] CrossAlgorithmContainer(AeadAlgorithm claimed, AeadAlgorithm actual)
     {
         var plaintext = Random(33);
         var salt = Seq(32, 3);
         var nonce = Seq(12, 90);
-        var header = new byte[EnvelopeLimits.HeaderLength];
-        "DCLX"u8.CopyTo(header);
-        header[EnvelopeHeader.ModeOffset] = (byte)DclMode.AeadOnly;
-        header[EnvelopeHeader.AeadIdOffset] = (byte)claimed;
-        salt.CopyTo(header.AsSpan(EnvelopeHeader.SaltOffset));
-        nonce.CopyTo(header.AsSpan(EnvelopeHeader.NonceOffset));
-        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(header.AsSpan(EnvelopeHeader.PayloadLengthOffset), (uint)plaintext.Length);
+        var header = new byte[ContainerLimits.HeaderLength];
+        ContainerHeader.Write(header, DclMode.AeadOnly, claimed, plaintext.Length);
+        salt.CopyTo(header.AsSpan(ContainerHeader.SaltOffset));
+        nonce.CopyTo(header.AsSpan(ContainerHeader.NonceOffset));
         var keyA = new byte[32];
         DclKeySchedule.DeriveAeadKey(Mk, salt, (byte)DclMode.AeadOnly, (byte)claimed, keyA);
         var ct = new byte[plaintext.Length];
@@ -373,10 +379,10 @@ public sealed class M07MutationKillTests
     [InlineData(AeadAlgorithm.ChaCha20Poly1305, AeadAlgorithm.Aes256Gcm)]
     public void C52_there_is_no_fallback_to_the_other_AEAD_algorithm(AeadAlgorithm claimed, AeadAlgorithm actual)
     {
-        var good = CrossAlgorithmEnvelope(claimed, claimed);
-        Assert.Equal(33, DclEnvelope.Decrypt(Mk, good).Length); // the hand-built layout is valid
-        var cross = CrossAlgorithmEnvelope(claimed, actual);
-        Assert.Throws<DecryptionFailedException>(() => DclEnvelope.Decrypt(Mk, cross));
-        Assert.False(DclEnvelope.VerifyAuthentication(Mk, cross));
+        var good = CrossAlgorithmContainer(claimed, claimed);
+        Assert.Equal(33, DclContainer.Decrypt(Mk, good).Length); // the hand-built layout is valid
+        var cross = CrossAlgorithmContainer(claimed, actual);
+        Assert.Throws<DecryptionFailedException>(() => DclContainer.Decrypt(Mk, cross));
+        Assert.False(DclContainer.VerifyAuthentication(Mk, cross));
     }
 }

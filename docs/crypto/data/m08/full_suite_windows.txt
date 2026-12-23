@@ -1,0 +1,75 @@
+Running tests from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Differential_corpus_of_the_Python_reference_gives_identical_reasons
+  Set DCL_M08_FUZZ_FILE to a corpus of dcl_container_reference.py --fuzz-cases.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Long_fuzz_run_with_a_fresh_seed
+  Set DCL_M08_FUZZ_SECONDS to run the long parser fuzzing.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M06MechanismStudyTests.Real_profile_layers_with_structural_features
+  Set DCL_RUN_M06_EXPERIMENTS=1 to run the M06 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M06MechanismStudyTests.Mechanism_study_of_round_layer_branch_numbers
+  Set DCL_RUN_M06_EXPERIMENTS=1 to run the M06 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Encryption.ContainerLargeTests.Ten_mebibyte_round_trip(mode: DclInsideAead, aead: Aes256Gcm, slow: True)
+  Set DCL_RUN_M07_LARGE=1 to run the 10 MiB DCL-layer M07 tests.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Encryption.ContainerLargeTests.Ten_mebibyte_round_trip(mode: DclInsideAead, aead: ChaCha20Poly1305, slow: True)
+  Set DCL_RUN_M07_LARGE=1 to run the 10 MiB DCL-layer M07 tests.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M06ExperimentTests.Compare_V1_V2_V3_V4_on_study_and_three_holdouts
+  Set DCL_RUN_M06_EXPERIMENTS=1 to run the M06 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.KeyManagement.KeyScheduleTimingDump.Time_the_key_schedule_steps
+  Set DCL_M07_KS_TIMING=<file> to time the key schedule.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.KeyManagement.KeyScheduleCrossCheckDump.Dump_key_schedule_for_the_python_cross_check
+  Set DCL_M07_KS_DUMP=<file> to write the key-schedule cross-check CSV.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Matrix_construction_methods_cauchy_versus_unconstrained_versus_bounded_mds_filter
+  Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Study_1000_M03_seeds_V1_V2_V3
+  Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Holdout_128_seeds_M04_regression_and_M05_holdout_with_no_tuning
+  Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Whole_round_diffusion_of_sampled_profiles
+  Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M04ExperimentTests.Holdout_128_seeds_V1_and_V2_with_no_tuning
+  Set DCL_RUN_M04_EXPERIMENTS=1 to run the M04 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M04ExperimentTests.Study_1000_M03_seeds_V1_and_V2
+  Set DCL_RUN_M04_EXPERIMENTS=1 to run the M04 experiments.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Experiments.M06MultiRoundWindowsTests.Windows_of_V4_profiles_in_both_directions
+  Set DCL_RUN_M06_WINDOWS=1 to run the M06 multi-round window experiment.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Cli.CliHardeningTests.A_group_or_world_readable_key_file_triggers_a_warning_on_unix
+  Unix file modes.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Cli.CliM08Tests.A_link_that_succeeded_but_was_reported_as_failed_never_destroys_the_published_output
+  The link path exists on Unix only.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Cli.CliM08Tests.A_pseudo_file_that_reports_length_zero_but_delivers_data_is_refused
+  /proc and /dev/zero.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Cli.CliM08Tests.Racing_publishers_have_exactly_one_winner(forceLink: True)
+  The link path exists on Unix only.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Cli.CliM08Tests.On_unix_decrypted_files_are_owner_only_and_a_dangling_symlink_counts_as_an_existing_output
+  Unix modes and symbolic links.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+skipped DCL.Cryptography.Tests.Cli.CliM08Tests.Publish_never_replaces_an_existing_file_and_moves_the_content_otherwise(forceLink: True)
+  The link path exists on Unix only.
+  from <repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64)
+<repo>\tests\DCL.Cryptography.Tests\bin\Release\net10.0\DCL.Cryptography.Tests.dll (net10.0|x64) passed (41s 428ms)
+
+Test run summary: Passed!
+  total: 983
+  failed: 0
+  succeeded: 961
+  skipped: 22
+  duration: 41s 779ms

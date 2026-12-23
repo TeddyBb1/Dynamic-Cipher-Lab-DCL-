@@ -1,13 +1,13 @@
 namespace DCL.Cryptography.Encryption;
 
 /// <summary>
-/// Internal seams of the envelope (production uses <see cref="Production"/>): an injectable inner layer, a trace of the order of operations,
+/// Internal seams of the container (production uses <see cref="Production"/>): an injectable inner layer, a trace of the order of operations,
 /// an observer of the scratch buffers (to prove zeroization) and an AEAD availability probe. Never exposed publicly.
 /// </summary>
-internal sealed class EnvelopeContext
+internal sealed class ContainerContext
 {
     /// <summary>The context of the public API: DCL inner layer for mode 2, identity for mode 1, no trace.</summary>
-    public static EnvelopeContext Production { get; } = new();
+    public static ContainerContext Production { get; } = new();
 
     /// <summary>Gets the inner layer used for every mode, or <see langword="null"/> for the defaults.</summary>
     public IInnerLayer? Layer { get; init; }
@@ -25,6 +25,12 @@ internal sealed class EnvelopeContext
     /// </summary>
     public Action<string, ReadOnlySpan<byte>>? BufferObserver { get; init; }
 
+    /// <summary>
+    /// Gets the callback told, at every point where a stack buffer or a pipeline copy that held key material was cleared, the name of that buffer and whether it is
+    /// all zero (<c>K_A</c>, <c>K_T.early</c>, <c>K_T</c>, <c>RoundKeys</c>, <c>IV</c>, <c>Pipeline</c>). It receives a boolean, never a key byte.
+    /// </summary>
+    public Action<string, bool>? SecretObserver { get; init; }
+
     /// <summary>Gets the AEAD availability probe.</summary>
     public Func<AeadAlgorithm, bool> IsSupported { get; init; } = AeadCipher.IsSupported;
 
@@ -35,5 +41,5 @@ internal sealed class EnvelopeContext
     public byte[]? FixedNonce { get; init; }
 
     internal IInnerLayer LayerFor(DclMode mode, byte[]? fixedSeed) =>
-        Layer ?? (mode == DclMode.AeadOnly ? IdentityInnerLayer.Instance : new DclInnerLayer(fixedSeed, Trace, BufferObserver));
+        Layer ?? (mode == DclMode.AeadOnly ? IdentityInnerLayer.Instance : new DclInnerLayer(fixedSeed, Trace, BufferObserver, SecretObserver));
 }

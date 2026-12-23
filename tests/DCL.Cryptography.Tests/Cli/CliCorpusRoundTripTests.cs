@@ -43,29 +43,29 @@ public sealed class CliCorpusRoundTripTests
         sb.Dir("enc");
         sb.Dir("dec");
 
-        var first = sb.Run("encrypt", "--key", key, "--in", src, "--out", sb.P("enc", "a.dclx"), "--mode", mode, "--aead", aead);
-        var second = sb.Run("encrypt", "--key", key, "--in", src, "--out", sb.P("enc", "b.dclx"), "--mode", mode, "--aead", aead);
+        var first = sb.Run("encrypt", "--key", key, "--in", src, "--out", sb.P("enc", "a.dcl"), "--mode", mode, "--aead", aead);
+        var second = sb.Run("encrypt", "--key", key, "--in", src, "--out", sb.P("enc", "b.dcl"), "--mode", mode, "--aead", aead);
         Assert.Equal(0, first.Code);
         Assert.Equal(0, second.Code);
-        var a = File.ReadAllBytes(sb.P("enc", "a.dclx"));
-        var b = File.ReadAllBytes(sb.P("enc", "b.dclx"));
+        var a = File.ReadAllBytes(sb.P("enc", "a.dcl"));
+        var b = File.ReadAllBytes(sb.P("enc", "b.dcl"));
         Assert.False(a.AsSpan().SequenceEqual(b), "two encryptions of one file must differ");
         if (mode == "aead")
         {
-            Assert.Equal(EnvelopeLimits.Overhead + original.Length, a.Length);
+            Assert.Equal(ContainerLimits.Overhead + original.Length, a.Length);
         }
         else
         {
-            Assert.True(a.Length >= EnvelopeLimits.Overhead + original.Length && (a.Length - EnvelopeLimits.Overhead) % 16 == 0);
+            Assert.True(a.Length >= ContainerLimits.Overhead + original.Length && (a.Length - ContainerLimits.Overhead) % 16 == 0);
         }
 
-        Assert.Equal(0, sb.Run("verify", "--key", key, "--in", sb.P("enc", "a.dclx")).Code);
-        var info = sb.Run("info", "--in", sb.P("enc", "a.dclx"));
-        Assert.Equal(0, info.Code);
-        Assert.Contains(mode == "aead" ? "mode: 1" : "mode: 2", info.Out, StringComparison.Ordinal);
-        Assert.Contains(aead == "aes" ? "aead: 1" : "aead: 2", info.Out, StringComparison.Ordinal);
+        Assert.Equal(0, sb.Run("verify", "--key", key, "--in", sb.P("enc", "a.dcl")).Code);
+        var inspect = sb.Run("inspect", "--in", sb.P("enc", "a.dcl"));
+        Assert.Equal(0, inspect.Code);
+        Assert.Contains(mode == "aead" ? "mode: 1" : "mode: 2", inspect.Out, StringComparison.Ordinal);
+        Assert.Contains(aead == "aes" ? "aead: 1" : "aead: 2", inspect.Out, StringComparison.Ordinal);
 
-        var dec = sb.Run("decrypt", "--key", key, "--in", sb.P("enc", "a.dclx"), "--out", sb.P("dec", name));
+        var dec = sb.Run("decrypt", "--key", key, "--in", sb.P("enc", "a.dcl"), "--out", sb.P("dec", name));
         Assert.Equal(0, dec.Code);
         Assert.Equal(hash, CliSandbox.Sha(sb.P("dec", name)));
         Assert.Single(sb.Files(sb.P("dec")));

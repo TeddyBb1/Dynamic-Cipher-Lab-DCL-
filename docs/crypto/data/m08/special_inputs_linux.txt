@@ -1,0 +1,7 @@
+== special inputs on Linux
+error: the input is not a regular file (a pipe or a device cannot be read)
+pipe as input: exit 2
+named pipe without a writer, Ctrl+C after 3 s: exit 124 (124 = timeout sent the signal)
+error: the input is longer than its reported length (it is being written, or it is not a regular file)
+/dev/zero: exit 5
+f k 

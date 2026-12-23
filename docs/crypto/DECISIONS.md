@@ -285,3 +285,11 @@ The mathematical review asked for the A/B bit convention, the DCLP parameter lay
 ## ADR-038: DCL-128 inner layer uses CBC with a derived IV and PKCS#7 padding (M07)
 
 **Decision.** ENCRYPTION_ENGINE_SPECIFICATION.md is frozen: CBC over the V4 pipeline, IV from `K_T`, PKCS#7 always applied, 64 MiB plaintext cap, whole-message in memory, all-or-nothing. Standard constructions only; no claim about the security of the block function or the composition.
+
+## ADR-039: `.dcl` container version 1: fixed header, seed instead of a profile block, AEAD-only default (M08)
+
+**Decision.** DCL_CONTAINER_SPECIFICATION.md is frozen: 96-byte fixed header (all of it AAD), no TLV, profile = generator version + seed, no file name, no passwords, no key commitment, 64 MiB cap, mode 1 (standard AEAD only) as the default. It replaces the `DCLX` envelope of ADR-037 without a reader for old files, and supersedes ADR-003 for the container only. The reasons are in section 10 of the specification. **Consequence.** Any new field or algorithm needs format version 2.
+
+## ADR-040: Publication through native no-replace operations; key files verified before writing (M08)
+
+**Decision.** The CLI publishes outputs with `MoveFileEx`, `renameat2`, `renamex_np` or `link`, never with a check followed by a rename, and fails if none is available. `keygen` reads the applied permissions back before the key is written and refuses file systems that ignore them unless `--allow-unprotected` is given. **Limit.** The macOS path has not been executed (PORTABILITY_REPORT.md).

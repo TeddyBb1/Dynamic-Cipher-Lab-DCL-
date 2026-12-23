@@ -1,15 +1,15 @@
 namespace DCL.Cryptography.Encryption;
 
-/// <summary>The public structural reason of an <see cref="EnvelopeFormatException"/>. Names a public field only; never a secret-derived value.</summary>
-public enum EnvelopeFormatReason
+/// <summary>The public structural reason of an <see cref="ContainerFormatException"/>. Names a public field only; never a secret-derived value.</summary>
+public enum ContainerFormatReason
 {
-    /// <summary>The input is shorter than the 90-byte header (or the minimum envelope).</summary>
+    /// <summary>The input is shorter than the 96-byte header.</summary>
     TooShort = 1,
 
-    /// <summary>The magic is not <c>DCLX</c>.</summary>
+    /// <summary>The magic is not <c>DCLC</c>.</summary>
     Magic,
 
-    /// <summary>The envelope version is not 0.</summary>
+    /// <summary>The container format version is not 1.</summary>
     Version,
 
     /// <summary>The mode is not 1 or 2.</summary>
@@ -30,7 +30,7 @@ public enum EnvelopeFormatReason
     /// <summary>The payload length is out of range or not valid for the mode.</summary>
     PayloadLength,
 
-    /// <summary>The total length is not exactly <c>106 + P</c> (truncated or trailing bytes).</summary>
+    /// <summary>The total length is not exactly <c>112 + P</c> (truncated or trailing bytes).</summary>
     TotalLength,
 
     /// <summary>The policy does not allow the mode.</summary>
@@ -44,19 +44,22 @@ public enum EnvelopeFormatReason
 
     /// <summary>The payload length exceeds the policy maximum.</summary>
     PolicyPayloadLength,
+
+    /// <summary>The key schedule version is not 1.</summary>
+    KeyScheduleVersion,
 }
 
 /// <summary>"Format rejected": a check on public structure failed before any key was used. Carries the structural reason only.</summary>
-public sealed class EnvelopeFormatException : DclCryptographyException
+public sealed class ContainerFormatException : DclCryptographyException
 {
-    internal EnvelopeFormatException(EnvelopeFormatReason reason)
-        : base($"Envelope format rejected: {reason}.")
+    internal ContainerFormatException(ContainerFormatReason reason)
+        : base($"Container format rejected: {reason}.")
     {
         Reason = reason;
     }
 
     /// <summary>Gets the structural reason.</summary>
-    public EnvelopeFormatReason Reason { get; }
+    public ContainerFormatReason Reason { get; }
 }
 
 /// <summary>"Decryption failed": anything after key use. One type, one constant message, no reason.</summary>

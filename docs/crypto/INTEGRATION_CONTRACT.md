@@ -1,12 +1,12 @@
 # DCL.Cryptography integration contract
 
-Status: valid for the M01 state of the library · Date: 2026-12-17
+Status: sections 1, 3.9, 5 and 6 updated for M08 (2026-12-23); the rest describes the profile API of M01 to M03, which is unchanged
 
 Audience: Member 2 (ASP.NET MVC, EF Core, PostgreSQL), Member 3 (frontend), Member 4 (benchmarks, Docker).
 
 This document lists what you may depend on from `DCL.Cryptography` today, and what does not exist yet. It describes the library only. It makes no assumption about your code, and the library does not depend on it.
 
-> **No cipher is implemented.** `DCL.Cryptography` cannot encrypt or decrypt anything today. It defines, validates, serializes and fingerprints cipher profiles. Do not present any output of this library as encrypted data. DCL-128 is an experimental, unaudited research construction with no security claim ([SECURITY_MODEL.md](SECURITY_MODEL.md)).
+> **Encryption is available through `DclContainer`** (section 3.9): standard AES-256-GCM or ChaCha20-Poly1305, by default without DCL-128. The protection comes only from these algorithms. A profile alone is not encrypted data. DCL-128 is an experimental, unaudited research construction with no security claim ([SECURITY_MODEL.md](SECURITY_MODEL.md)).
 
 ## 1. Summary
 
@@ -18,13 +18,10 @@ This document lists what you may depend on from `DCL.Cryptography` today, and wh
 | Identify a profile | Yes: 64-character fingerprint | |
 | Show the catalogue, limits and error codes in a UI | Yes: `TransformationType`, `TransformationCatalog`, `ProfileLimits`, error enums | |
 | Register services in DI | Yes: `AddDclCryptography()` | Configuration options |
-| Generate a profile from a seed | No | M03 |
 | Run transformations on a 16-byte block | Yes, experimental (M02) | |
 | Generate a profile from a seed | Yes, experimental (M03) | |
-| Encrypt files or streams | No | M07 (renumbered, see note below) |
-| Encrypt or decrypt a file | No | M07, M08 (renumbered, see note below) |
-| `.dcl` container | No | M08 |
-| Key derivation, AEAD (AES-256-GCM, ChaCha20-Poly1305) | No | M07 |
+| Encrypt or decrypt data up to 64 MiB, `.dcl` container | Yes: `DclContainer` (M08) | Streams and larger files |
+| Key derivation, AEAD (AES-256-GCM, ChaCha20-Poly1305) | Yes, inside `DclContainer` (M07) | Passwords |
 | Analysis metrics (avalanche, entropy, S-box quality) | No | M09 |
 | Cipher throughput to benchmark | No | M10 |
 
@@ -137,6 +134,17 @@ Invalid constructor input throws `ArgumentException`; a wrong state length throw
 
 **Provenance:** a generator-version label (1, 2, 3 or 4) inside a decoded profile is not proof of origin or quality; the validator checks structure only (for example it accepts any invertible mixing matrix under a version 3 label). Call the matching version's `MatchesGeneratedProfile` before relying on any property of a profile (for V3: Cauchy/MDS matrices). The seed and the profile are public; do not treat either as a secret or derive keys from them. Record the seed to reproduce a profile; do not assume distinct seeds give distinct effective transformations. Eight subkeys of 16 bytes must still be supplied separately to build a pipeline.
 
+### 3.9 Encryption: `DCL.Cryptography.Encryption.DclContainer` (M08)
+
+| Member | Use |
+| :--- | :--- |
+| `byte[] Encrypt(masterKey, plaintext, options = null, cancellationToken)` | Creates a container. The master key has exactly 32 random bytes; it is not a password. Default: standard AES-256-GCM |
+| `byte[] Decrypt(masterKey, container, policy = null, cancellationToken)` | Returns the plaintext only after authentication |
+| `bool VerifyAuthentication(masterKey, container, policy = null)` | Checks the tag; returns no plaintext |
+| `ContainerInfo ReadHeader(header, totalLength)` | Public fields without a key. **Not authenticated**: never base a decision on them |
+
+Exceptions: `ContainerFormatException` (`Reason` names a public field; not a valid container), `DecryptionFailedException` (wrong key or modified data; do not try to tell them apart), `PlatformNotSupportedException` (algorithm missing; there is no fallback), `ArgumentException` for a key or plaintext of the wrong size. The caller stores the key, chooses file names and clears its own copies of key and plaintext. Format: DCL_CONTAINER_SPECIFICATION.md.
+
 ## 4. Behaviour you can rely on
 
 | Behaviour | Detail |
@@ -165,7 +173,7 @@ Invalid constructor input throws `ArgumentException`; a wrong state length throw
 
 The limits in this table are the only ones in force (ADR-012); the earlier 16-transformations-per-round and 8 KiB drafts are superseded. The decoder accepts at most 66,377 bytes (maximum structurally decodable size); a semantically valid profile under catalogue v1 is at most 66,121 bytes (it needs at least one `XorRoundKey`, 3 bytes instead of 259). Size any database column, form field or container block for 66,377 bytes.
 
-Other limits in SECURITY_MODEL.md (plaintext cap of 64 MiB, header and container sizes, nonce, salt, tag and instance id lengths) belong to the container and are not enforced by the library yet.
+Other limits in SECURITY_MODEL.md (plaintext cap of 64 MiB, header and container sizes, nonce, salt, tag and instance id lengths) belong to the container; the values in force are in DCL_CONTAINER_SPECIFICATION.md section 7 and are enforced by `DclContainer`.
 
 ## 6. What each team member may depend on
 
@@ -186,11 +194,12 @@ Consuming the library from EF Core or JSON code:
 
 You must not:
 
-- Store or label anything produced by this library as encrypted. Nothing is encrypted yet.
-- Add a placeholder "cipher" that looks like encryption. If your workflow needs a stand-in before M06 and M07, mark it as non-cryptographic in names, UI and stored mode values.
+- Label anything except the output of `DclContainer.Encrypt` as encrypted (a serialized profile is not).
+- Store the master key next to the containers, in the same table or in logs.
+- Attribute the protection to DCL-128 in names or UI.
 - Make `DCL.Cryptography` reference EF Core, ASP.NET or any DCL project.
 
-The planned encrypt and decrypt service interfaces do not exist ([ARCHITECTURE.md](ARCHITECTURE.md) section 12). Define your own application-layer contract and adapt to the library when M06 to M08 land.
+The library has no service interface for encryption ([ARCHITECTURE.md](ARCHITECTURE.md) section 12). Define your own application-layer contract and call `DclContainer` behind it.
 
 ### Member 3: frontend
 
@@ -202,7 +211,7 @@ You may display, from the web layer:
 
 You must not:
 
-- Describe Experimental output as encrypted or protected.
+- Describe the experimental layer as the source of the protection, or show `ReadHeader` data as verified.
 - Show benchmark or avalanche figures. The library produces none. The preliminary figures in [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md) section 6 are externally supplied and unreproduced; do not show them as results.
 - Show a security claim for DCL-128 or a comparison that favours it over AES or ChaCha20.
 
@@ -216,7 +225,7 @@ You may:
 
 You must not:
 
-- Report any DCL-128 encryption throughput. There is nothing to measure until M06, and performance reporting rules are in [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md) sections 4 and 5.
+- Report DCL-128 throughput as an advantage. Measured values are in M07_PERFORMANCE_RESULTS.md and M08_REPORT.md; the reporting rules are in [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md) sections 4 and 5.
 - Put secrets, keys or real data in test images or compose files.
 
 ## 7. Build and test
@@ -240,8 +249,8 @@ What the tests cover (test files under `tests/DCL.Cryptography.Tests`): domain m
 | M02 | Transformation implementations (delivered) | Library gains types that implement `IReversibleTransformation` |
 | M03 | Profile generator (delivered) | Profiles can be produced from a 32-byte seed; version 0 stays reserved for manual profiles |
 | M06 | Layer-aware generator V4, multi-round bounds, key schedule research (research milestone; delivered as research, no engine API) | The data-processing engine formerly planned as M06 moves to a later milestone; no new public data-processing API in M06 |
-| M07 | Key management and AEAD | Protected mode; key handling rules in [SECURITY_MODEL.md](SECURITY_MODEL.md) section 4 apply to your code that supplies keys |
-| M08 | `.dcl` container | Stored format, size limits and a single decryption-failure outcome |
+| M07 | Key management and AEAD (delivered) | Protected mode; key handling rules in [SECURITY_MODEL.md](SECURITY_MODEL.md) section 4 apply to your code that supplies keys |
+| M08 | `.dcl` container (delivered) | Stored format, size limits and a single decryption-failure outcome |
 | M09 to M10 | Analysis and performance results | Figures that may be shown, with their reproducibility records |
 | M11 | Integration | Adapters between this library and the application |
 

@@ -1,0 +1,7 @@
+xUnit.net v3 In-Process Runner v4.0.4+bc682a7565 (64-bit .NET 10.0.12)
+  Discovering: DCL.Cryptography.Tests
+  Discovered:  DCL.Cryptography.Tests
+  Starting:    DCL.Cryptography.Tests
+  Finished:    DCL.Cryptography.Tests (ID = 'a86db026dd5db5ac0a3fe6f686fc774d7c3914205418ab169e81bf94a71e66fc')
+=== TEST EXECUTION SUMMARY ===
+   DCL.Cryptography.Tests  Total: 5, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 65.183s

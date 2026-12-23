@@ -68,23 +68,22 @@ The generator must emit only valid, invertible profiles. Decryption applies inve
 </details>
 
 <details>
-<summary><b>The .dcl container — proposed format</b></summary>
+<summary><b>The .dcl container — format version 1</b></summary>
 <br />
 
 ```text
-┌──────────────────────────────────────────┐
-│ DCL MAGIC / VERSION / MODE / INSTANCE ID │
-├──────────────────────────────────────────┤
-│ PROFILE RECONSTRUCTION PARAMETERS        │
-│ NONCE / KDF PARAMETERS (IF REQUIRED)     │
-├──────────────────────────────────────────┤
-│ CIPHERTEXT                               │
-├──────────────────────────────────────────┤
-│ AUTHENTICATION TAG (PROTECTED MODE)      │
-└──────────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│ HEADER, 96 BYTES, FULLY AUTHENTICATED        │
+│ magic DCLC · versions · mode · algorithm     │
+│ salt · nonce · public profile seed · length  │
+├──────────────────────────────────────────────┤
+│ CIPHERTEXT                                   │
+├──────────────────────────────────────────────┤
+│ AUTHENTICATION TAG, 16 BYTES                 │
+└──────────────────────────────────────────────┘
 ```
 
-No keys or passwords are intended to be embedded in the container. In protected mode, metadata that affects decoding must be authenticated and authentication must succeed before the experimental inverse pipeline runs. This is a format sketch, not a finalized binary specification.
+The default mode is standard authenticated encryption only (AES-256-GCM or ChaCha20-Poly1305). The experimental mode places the DCL-128 layer inside the same authenticated encryption; it adds no security. No key, password or file name is stored, and authentication must succeed before the experimental inverse runs. Files up to 64 MiB. See the [specification](docs/crypto/DCL_CONTAINER_SPECIFICATION.md) and the [command line guide](docs/crypto/CLI_GUIDE.md).
 
 </details>
 

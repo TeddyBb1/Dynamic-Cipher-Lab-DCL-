@@ -1,0 +1,241 @@
+M08 mutation results, one line per mutant, from the last run that covered it.
+Library mutants: Windows, first campaign (the library did not change afterwards) with the gap rerun; CLI mutants: Windows, final code; U*: Linux, final code.
+
+E23 | padding check: early exit on the first mismatch (data-dependent branch) | SURVIVED | timing not verified / same verdict; the data-independent structure is a code-review property and runs only after authentication | 18s
+E24 | padding check: break after the pad region (data-dependent exit) | SURVIVED | timing not verified / as E23 | 20s
+E30 | padding check: empty input not rejected | SURVIVED | same behaviour / M07 argument, still valid: `< 1` still rejects length 0, and lengths 1 to 15 are rejected by the % 16 clause of the same condition, so th | 20s
+E45 | EQUIV-CHECK: full block copied via the partial branch (remaining >= 16 -> > 16) | SURVIVED | same behaviour / M07 argument, still valid: with remaining == 16 the full-block branch and the partial-block branch copy the same 16 bytes | 18s
+H01 | magic check removed | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 5s
+H02 | magic: only the first 3 bytes compared | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 4s
+H05 | mode check removed | DETECTED | ContainerHeaderReasonTests.An_invalid_mode_byte_is_rejected_by_the_parser_with_reason_Mode_even_when_the_policy_would_allow_everything | 4s
+H06 | mode check widened (accepts 3) | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate; ContainerHeaderReasonTests.An_invalid_mode_byte_is_rejected_by_the_parser_with_reason_Mode_even_when_the_policy_would_allow_everything | 7s
+H07 | mode check widened (accepts 0) | DETECTED | ContainerHeaderReasonTests.An_invalid_mode_byte_is_rejected_by_the_parser_with_reason_Mode_even_when_the_policy_would_allow_everything; ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 3s
+H08 | aeadId check removed | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 5s
+H09 | aeadId check widened (accepts 3) | DETECTED | ContainerZeroizationTests.A_padding_failure_after_authentication_zeroes_the_work_buffer_at_the_failure_points | 6s
+H10 | aeadId check widened (accepts 0) | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome; M07MutationKillTests.H09_H10_an_undefined_aead_id_is_rejected_by_the_structure_check_not_by_the_policy | 3s
+H11 | flags check removed | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 6s
+H12 | flags check widened (accepts 1) | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 3s
+H13 | flags check only the low bit | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 5s
+H18 | mode 1: seed-must-be-zero check removed | DETECTED | ContainerHeaderReasonTests.Every_seed_byte_of_a_mode_1_container_must_be_zero_with_reason_Seed | 3s
+H19 | mode 1: last seed byte not checked | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 3s
+H20 | mode 1: first seed byte not checked | DETECTED | ContainerHeaderReasonTests.Every_seed_byte_of_a_mode_1_container_must_be_zero_with_reason_Seed; ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 4s
+H21 | mode 1: seed-must-be-zero applied to mode 2 as well | DETECTED | ContainerSpyTests.VerifyAuthentication_never_runs_the_DCL_steps_even_for_a_valid_container; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; ContainerZeroizationTests.The_AEAD_output_buffer_is_zero_after_a_tag_failure | 3s
+H23 | mode 1 payload cap off by one (< instead of <=) | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 3s
+H24 | mode 1 payload cap one too large | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 6s
+H25 | mode 1 accepts negative payload length | DETECTED | M07MutationKillTests.H25_the_payload_length_predicate_has_exact_bounds | 8s
+H26 | mode 1 rejects payload length 0 | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 3s
+H27 | mode 2 accepts payload length 0 | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 4s
+H28 | mode 2 minimum payload 16 -> 32 | DETECTED | ContainerTests.Header_layout_matches_the_specification_for_both_modes; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 3s
+H29 | mode 2 cap off by one (< instead of <=) | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 6s
+H30 | mode 2 cap one too large | SURVIVED | same behaviour / M07 argument, still valid: MaxPayloadLength + 1 is not a multiple of 16, so the added value is rejected by the % 16 clause of the same ex | 12s
+H31 | mode 2 multiple-of-16 check removed | DETECTED | M07MutationKillTests.H30_H32_mode_2_payload_lengths_must_be_multiples_of_16_within_the_cap | 3s
+H32 | mode 2 multiple-of-8 instead of 16 | DETECTED | M07MutationKillTests.H30_H32_mode_2_payload_lengths_must_be_multiples_of_16_within_the_cap | 3s
+H33 | total length: != -> < (trailing bytes accepted) | DETECTED | ContainerFuzzTests.Whole_container_fuzzing_never_returns_a_plaintext_that_was_not_sealed_and_never_throws_anything_else | 6s
+H34 | total length: != -> > (truncated envelopes accepted) | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 6s
+H35 | total length: check removed | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome; ContainerTests.Truncation_at_every_length_and_one_to_sixteen_trailing_bytes_are_rejected; ContainerFuzzTests.Whole_container_fuzzing_never_returns_a_plaintext_that_was_not_sealed_and_never_throws_anything_else | 4s
+H36 | total length: tag omitted from the expectation (90 + P) | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; M07MutationGapTests.A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure; ContainerLargeTests.Ten_mebibyte_round_trip | 3s
+H37 | too-short check on the claimed total length removed | DETECTED | M07MutationKillTests.H37_H38_a_header_or_claimed_total_below_96_bytes_is_TooShort | 9s
+H39 | generator version read little-endian | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures; ContainerZeroizationTests.Scratch_buffers_are_zero_after_a_successful_decrypt_and_verify; ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 3s
+H41 | parsed mode and algorithm swapped | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; SecretClearingTests.The_authenticated_payload_is_released_before_the_result_is_allocated; ContainerZeroizationTests.The_returned_plaintext_is_a_separate_exact_size_array_owned_by_the_caller | 4s
+H42 | policy: mode check removed | DETECTED | ContainerSpyTests.Format_and_policy_failures_derive_no_key_at_all | 8s
+H43 | policy: AEAD check removed | DETECTED | ContainerTests.Policy_mismatches_are_format_errors_before_any_key_use | 12s
+H44 | policy: generator-version check removed | SURVIVED | same behaviour / the parser accepts only generator version 4 in mode 2 and the policy cannot exclude it | 12s
+H45 | policy: generator-version check applied to mode 1 too | DETECTED | ContainerLargeTests.Ten_mebibyte_round_trip; M07MutationGapTests.A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure; ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure | 3s
+H46 | policy: payload cap check removed | DETECTED | M07MutationKillTests.H47_H48_the_policy_payload_cap_is_inclusive_in_both_modes | 7s
+H47 | policy: payload cap >= instead of > | DETECTED | M07MutationKillTests.M08_a_plaintext_above_64_MiB_is_a_decryption_failure_even_when_the_payload_is_legal | 8s
+H48 | policy: payload cap + 1 | DETECTED | M07MutationKillTests.H47_H48_the_policy_payload_cap_is_inclusive_in_both_modes | 8s
+A02 | IsSupported(ChaCha) hard-wired true (platform has ChaCha) | SURVIVED | platform dependent / both algorithms exist on the tested platforms | 18s
+A03 | IsSupported(AES) hard-wired true (platform has AES-GCM) | SURVIVED | platform dependent / as A02 | 12s
+A04 | Seal: ChaCha IsSupported guard removed | SURVIVED | platform dependent / as A02 | 12s
+A05 | Open: ChaCha IsSupported guard removed | SURVIVED | platform dependent / as A02 | 13s
+A09 | Open: plaintext not zeroed on authentication failure (AEAD wrapper) | SURVIVED | redundant here / as C56 | 12s
+C01 | encrypt: master key length check removed | DETECTED | ContainerVectorTests.A_master_key_of_the_wrong_length_is_refused_before_any_step_runs; M07MutationKillTests.E29_a_length_that_is_not_a_multiple_of_16_is_rejected_whatever_its_last_byte | 15s
+C02 | decrypt: master key length check removed | DETECTED | M07MutationKillTests.C02_C03_a_wrong_master_key_length_is_an_ArgumentException_even_before_the_container_is_parsed | 3s
+C03 | verify: master key length check removed | DETECTED | M07MutationKillTests.C02_C03_a_wrong_master_key_length_is_an_ArgumentException_even_before_the_container_is_parsed | 7s
+C04 | master key length: != -> < (long keys accepted) | DETECTED | M07MutationKillTests.C02_C03_a_wrong_master_key_length_is_an_ArgumentException_even_before_the_container_is_parsed | 3s
+C05 | master key length: != -> > (short keys accepted) | DETECTED | M07MutationKillTests.C02_C03_a_wrong_master_key_length_is_an_ArgumentException_even_before_the_container_is_parsed | 8s
+C06 | plaintext cap check removed (encrypt) | DETECTED | M07MutationKillTests.C06_a_plaintext_above_64_MiB_is_an_ArgumentOutOfRangeException_in_both_modes | 3s
+C07 | plaintext cap off by one (>=) | DETECTED | ContainerTests.Plaintext_length_cap_is_64_MiB_inclusive_and_checked_by_a_seam_before_allocation | 12s
+C08 | plaintext cap one too large | DETECTED | M07MutationKillTests.C06_a_plaintext_above_64_MiB_is_an_ArgumentOutOfRangeException_in_both_modes | 3s
+C09 | plaintext cap: 0 rejected | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 3s
+C10 | plaintext cap: -1 accepted | DETECTED | ContainerTests.Plaintext_length_cap_is_64_MiB_inclusive_and_checked_by_a_seam_before_allocation | 7s
+C11 | encrypt: options null check removed | DETECTED | M07MutationKillTests.C11_C12_null_options_and_null_policy_are_ArgumentNullExceptions | 8s
+C12 | decrypt: policy null check removed | DETECTED | M07MutationKillTests.C11_C12_null_options_and_null_policy_are_ArgumentNullExceptions | 7s
+C13 | verify: policy null check removed | DETECTED | M07MutationKillTests.C11_C12_null_options_and_null_policy_are_ArgumentNullExceptions | 6s
+C14 | encrypt: early cancellation check removed | DETECTED | M07MutationKillTests.C14_an_already_cancelled_encrypt_never_reaches_the_inner_layer | 8s
+C15 | decrypt: early cancellation check removed | DETECTED | M07MutationKillTests.C14_an_already_cancelled_encrypt_never_reaches_the_inner_layer | 9s
+C16 | encrypt: IsSupported check removed | DETECTED | AeadWrapperTests.Support_is_either_real_or_an_explicit_failure_and_the_injected_probe_covers_both_branches | 3s
+C17 | decrypt: IsSupported check removed | DETECTED | ContainerTests.An_unsupported_algorithm_throws_PlatformNotSupported_and_never_falls_back | 12s
+C18 | verify: IsSupported check removed | DETECTED | ContainerTests.An_unsupported_algorithm_throws_PlatformNotSupported_and_never_falls_back | 4s
+C19 | encrypt: fixed seed ignored | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 5s
+C20 | encrypt: inner GetPayloadLength: every exception incl. cancellation wrapped as 'inner layer failed' | DETECTED | ContainerOutOfMemoryTests.OutOfMemory_in_GetPayloadLength_propagates_unchanged | 4s
+C21 | encrypt: cancellation inside the layer wrapped as 'inner layer failed' | DETECTED | ContainerOutOfMemoryTests.OutOfMemory_in_the_inner_encrypt_propagates_unchanged | 6s
+C22 | encrypt: payload-length validation of the layer removed | DETECTED | M07MutationKillTests.C22_a_layer_that_reports_a_structurally_invalid_payload_length_fails_uniformly | 7s
+C28 | AAD (both sides) excludes the magic+version field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 3s
+C29 | AAD (both sides) excludes the mode field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 7s
+C30 | AAD (both sides) excludes the aeadId field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; M07MutationKillTests.C52_there_is_no_fallback_to_the_other_AEAD_algorithm | 3s
+C31 | AAD (both sides) excludes the flags field | SURVIVED | same behaviour / M07 argument, still valid: the flags byte is always 0 after EnvelopeHeader.Parse (any other value is rejected before authentication), so  | 13s
+C32 | AAD (both sides) excludes the generator version field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 3s
+C33 | AAD (both sides) excludes the salt field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 5s
+C34 | AAD (both sides) excludes the nonce field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 6s
+C35 | AAD (both sides) excludes the seed field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; ContainerFuzzTests.Whole_container_fuzzing_never_returns_a_plaintext_that_was_not_sealed_and_never_throws_anything_else | 3s
+C36 | AAD (both sides) excludes the payload length field | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 4s
+C37 | AAD (both sides) empty | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; M07MutationKillTests.C52_there_is_no_fallback_to_the_other_AEAD_algorithm; ContainerFuzzTests.Whole_container_fuzzing_never_returns_a_plaintext_that_was_not_sealed_and_never_throws_anything_else | 3s
+C39 | AAD on seal only excludes nothing but open uses first 86 bytes (payload length excluded on open only) | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; ContainerTests.Round_trip_of_one_mebibyte_of_random_data; ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure | 4s
+C40 | K_A: mode byte constant 1 (both sides) | DETECTED | ContainerZeroizationTests.The_master_key_argument_is_not_modified_and_no_public_type_holds_a_byte_array_field; ContainerDoubleFetchTests.Salt_and_seed_used_after_the_tag_are_the_authenticated_bytes_not_a_second_read_of_caller_memory; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 3s
+C41 | K_A: mode byte constant 2 on the decrypt side | DETECTED | ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure; M07MutationGapTests.Changing_the_callers_header_after_the_snapshot_does_not_change_K_A_nonce_or_AAD; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 6s
+C42 | K_A: aeadId constant 1 on the encrypt side | DETECTED | ContainerDoubleFetchTests.Salt_and_seed_used_after_the_tag_are_the_authenticated_bytes_not_a_second_read_of_caller_memory; ContainerLargeTests.Ten_mebibyte_round_trip; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 4s
+C43 | K_A: aeadId constant 1 on the decrypt side | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; M07MutationKillTests.C52_there_is_no_fallback_to_the_other_AEAD_algorithm; ContainerLargeTests.Ten_mebibyte_round_trip | 3s
+C44 | K_A: mode and aeadId swapped on the encrypt side | DETECTED | M07MutationGapTests.Changing_the_callers_header_after_the_snapshot_does_not_change_K_A_nonce_or_AAD; SecretClearingTests.Every_key_buffer_is_cleared_on_encrypt_decrypt_and_verify; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 4s
+C45 | K_A: mode and aeadId swapped on the decrypt side | DETECTED | M07MutationGapTests.Changing_the_callers_header_after_the_snapshot_does_not_change_K_A_nonce_or_AAD; ContainerSpyTests.Encrypt_order_is_profile_then_transform_keys_then_CBC_then_AEAD_key_then_seal; ContainerZeroizationTests.Scratch_buffers_are_zero_after_a_successful_decrypt_and_verify | 3s
+C46 | K_A salt taken from the nonce region (encrypt) | DETECTED | M07MutationGapTests.Changing_the_callers_header_after_the_snapshot_does_not_change_K_A_nonce_or_AAD; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure | 5s
+C47 | AEAD seal/open ciphertext offsets: tag taken from the wrong place on open | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; M07MutationGapTests.Changing_the_callers_header_after_the_snapshot_does_not_change_K_A_nonce_or_AAD; ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure | 4s
+C48 | ORDER: inner inverse (layer.Decrypt) runs BEFORE the AEAD open | DETECTED | ContainerDoubleFetchTests.Salt_and_seed_used_after_the_tag_are_the_authenticated_bytes_not_a_second_read_of_caller_memory; SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures; ContainerSpyTests.Tag_failure_runs_no_inner_call_no_KT_derivation_no_profile_generation_no_padding_removal | 5s
+C49 | ORDER: profile generation from the unauthenticated seed BEFORE the AEAD open | DETECTED | ContainerSpyTests.Tag_failure_runs_no_inner_call_no_KT_derivation_no_profile_generation_no_padding_removal | 8s
+C50 | ORDER: K_T derivation BEFORE the AEAD open | DETECTED | ContainerSpyTests.A_post_authentication_inner_failure_gives_the_same_single_exception_as_a_tag_failure | 7s
+C51 | ORDER: processing continues after a tag failure | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures; ContainerSpyTests.The_identity_layer_gives_the_same_outcome_for_every_tamper_as_the_DCL_layer; ContainerTests.A_wrong_key_fails_authentication_for_single_bit_changes | 5s
+C52 | tag failure falls back to the other AEAD algorithm | DETECTED | M07MutationKillTests.C52_there_is_no_fallback_to_the_other_AEAD_algorithm | 9s
+C53 | tag failure: authentication result always true | DETECTED | ContainerSpyTests.VerifyAuthentication_never_runs_the_DCL_steps_even_for_a_valid_container; SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 6s
+C54 | verify: always returns true after authentication runs | DETECTED | ContainerZeroizationTests.The_AEAD_output_buffer_is_zero_after_a_tag_failure; ContainerSpyTests.VerifyAuthentication_never_runs_the_DCL_steps_even_for_a_valid_container | 8s
+C55 | padding failure returns the work buffer instead of failing | DETECTED | ContainerSpyTests.A_post_authentication_inner_failure_gives_the_same_single_exception_as_a_tag_failure; M07MutationGapTests.A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure; M07MutationKillTests.M08_a_plaintext_above_64_MiB_is_a_decryption_failure_even_when_the_payload_is_legal | 4s
+C56 | authentication failure: payload not zeroed in TryAuthenticate (observer sees the live buffer) | SURVIVED | redundant here / the .NET classes already cleared the buffer in every observed failure; undocumented, so the explicit clear stays | 14s
+C57 | result array not zeroed in the catch (result is always null there) | SURVIVED | same behaviour / M07 argument, still valid: result is assigned only after the inner layer returned and is followed only by CopyTo and return, so it is alw | 14s
+C58 | decrypt: cancellation not rethrown (wrapped as DecryptionFailed) | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures; ContainerSpyTests.Any_inner_exception_after_authentication_becomes_the_constant_failure_except_the_callers_own_cancellation | 7s
+C63 | uniform failure: tag failure carries a different message | DETECTED | ContainerSpyTests.A_post_authentication_inner_failure_gives_the_same_single_exception_as_a_tag_failure | 11s
+C64 | uniform failure: padding failure carries a different message | DETECTED | ContainerSpyTests.Any_inner_exception_after_authentication_becomes_the_constant_failure_except_the_callers_own_cancellation | 8s
+C65 | uniform failure: tag failure raises EnvelopeFormatException instead | DETECTED | ContainerSpyTests.A_post_authentication_inner_failure_gives_the_same_single_exception_as_a_tag_failure; M07MutationKillTests.C52_there_is_no_fallback_to_the_other_AEAD_algorithm; ContainerZeroizationTests.The_AEAD_output_buffer_is_zero_after_a_tag_failure | 3s
+C66 | constant message text changed | DETECTED | ContainerTests.Public_exception_types_derive_from_the_library_base_and_expose_no_secret_state | 16s
+C67 | salt constant (all zero) | DETECTED | ContainerTests.Two_encryptions_of_the_same_plaintext_differ_in_salt_nonce_and_ciphertext | 5s
+C68 | nonce constant (all zero) | DETECTED | ContainerTests.Two_encryptions_of_the_same_plaintext_differ_in_salt_nonce_and_ciphertext | 14s
+C69 | same salt reused for every encryption in the process | DETECTED | ContainerTests.Two_encryptions_of_the_same_plaintext_differ_in_salt_nonce_and_ciphertext | 16s
+C70 | same nonce reused for every encryption in the process | DETECTED | ContainerTests.Two_encryptions_of_the_same_plaintext_differ_in_salt_nonce_and_ciphertext | 7s
+C71 | Fill: random source replaced by a counter pattern (predictable nonce and salt) | DETECTED | ContainerTests.Two_encryptions_of_the_same_plaintext_differ_in_salt_nonce_and_ciphertext | 6s
+C72 | Fill: fixed value length check removed | DETECTED | M07MutationKillTests.C72_a_fixed_salt_or_nonce_of_the_wrong_length_is_rejected | 9s
+C75 | encrypt: payload buffer release does not zero (Release zeroing removed) | DETECTED | ContainerZeroizationTests.A_padding_failure_after_authentication_zeroes_the_work_buffer_at_the_failure_points | 7s
+C76 | Release: observer called before the buffer is zeroed | DETECTED | ContainerZeroizationTests.Buffers_above_the_pooled_limit_are_exact_size_zeroed_and_the_work_buffer_is_rented_only_after_authentication | 6s
+C77 | Release: only the first half of the buffer is zeroed | DETECTED | ContainerZeroizationTests.Scratch_buffers_are_zero_after_a_successful_decrypt_and_verify | 5s
+C78 | Release: buffer returned to the pool uncleared AND not zeroed when pooled | DETECTED | ContainerZeroizationTests.A_padding_failure_after_authentication_zeroes_the_work_buffer_at_the_failure_points | 7s
+C79 | encrypt: output not zeroed when the AEAD seal throws (unreachable array) | SURVIVED | same behaviour / M07 argument, still valid: the output array is never returned after the throw and is unreachable; zeroing it is defense in depth only | 14s
+N01 | IsCallerCancellation: any OperationCanceledException counts (token state ignored) | DETECTED | ContainerSpyTests.Any_inner_exception_after_authentication_becomes_the_constant_failure_except_the_callers_own_cancellation | 7s
+N02 | IsCallerCancellation: never (cancellation always wrapped) | DETECTED | ContainerSpyTests.Any_inner_exception_after_authentication_becomes_the_constant_failure_except_the_callers_own_cancellation; SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 8s
+N03 | IsCallerCancellation: every exception counts once the token is cancelled | DETECTED | M07MutationGapTests.A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure | 3s
+N04 | Acquire: pooling threshold 16 MiB -> 1 (nothing pooled) | DETECTED | ContainerZeroizationTests.Buffers_above_the_pooled_limit_are_exact_size_zeroed_and_the_work_buffer_is_rented_only_after_authentication | 4s
+N05 | Acquire: pooling threshold -> int.MaxValue (everything pooled) | DETECTED | ContainerZeroizationTests.Buffers_above_the_pooled_limit_are_exact_size_zeroed_and_the_work_buffer_is_rented_only_after_authentication | 9s
+N06 | Acquire: boundary <= -> < | SURVIVED | same behaviour / M07 argument, still valid: at exactly PooledLimit = 2^24 bytes ArrayPool returns an exact 2^24-byte array, so the buffer has the same siz | 14s
+N07 | Acquire: non-pooled buffers returned to the pool anyway | DETECTED | ContainerZeroizationTests.Peak_allocation_of_a_large_decrypt_stays_within_the_documented_bound; M07MutationKillTests.M08_a_plaintext_above_64_MiB_is_a_decryption_failure_even_when_the_payload_is_legal | 5s
+N08 | decrypt: work buffer acquired BEFORE authentication | DETECTED | ContainerZeroizationTests.A_tag_failure_zeroes_the_payload_at_the_failure_point_and_never_rents_the_work_buffer | 5s
+N11 | decrypt: work buffer never released | DETECTED | ContainerZeroizationTests.Scratch_buffers_are_zero_after_a_successful_decrypt_and_verify | 3s
+N12 | decrypt: payload never released in finally | DETECTED | ContainerZeroizationTests.The_authenticated_payload_and_work_buffers_are_zero_after_a_post_authentication_padding_failure | 8s
+N13 | verify: scratch buffer never released | DETECTED | ContainerZeroizationTests.Scratch_buffers_are_zero_after_a_successful_decrypt_and_verify | 6s
+N14 | encrypt: payload buffer never released | DETECTED | ContainerZeroizationTests.Buffers_above_the_pooled_limit_are_exact_size_zeroed_and_the_work_buffer_is_rented_only_after_authentication | 4s
+N15 | failure observer for the work buffer reports before zeroing is skipped (Decrypt.Failure.work event removed) | DETECTED | ContainerZeroizationTests.A_padding_failure_after_authentication_zeroes_the_work_buffer_at_the_failure_points | 7s
+N16 | policy: generator versions other than 4 accepted | DETECTED | ContainerTests.Policy_construction_rejects_empty_sets_undefined_values_and_excessive_limits | 6s
+N17 | policy: generator version 4 itself rejected | DETECTED | ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure; M07MutationGapTests.A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure; ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 5s
+N18 | policy: AllowedModes exposes the writable array | DETECTED | ContainerTests.Policy_collections_are_read_only_views_and_mutating_a_returned_value_cannot_alter_Default | 13s
+N19 | policy: AllowedAlgorithms exposes the writable array | DETECTED | ContainerTests.Policy_collections_are_read_only_views_and_mutating_a_returned_value_cannot_alter_Default | 5s
+N20 | policy: AllowedGeneratorVersions exposes the writable array | DETECTED | ContainerTests.Policy_collections_are_read_only_views_and_mutating_a_returned_value_cannot_alter_Default | 13s
+N21 | AEAD open: non-tag failure not zeroed before it propagates | DETECTED | M07MutationKillTests.A07_Open_with_an_undefined_algorithm_throws_and_leaves_no_plaintext | 9s
+N22 | AEAD open: non-tag failure swallowed as authentication failure | DETECTED | M07MutationKillTests.A07_Open_with_an_undefined_algorithm_throws_and_leaves_no_plaintext | 4s
+N23 | AEAD open: tag-mismatch handler uses the broader CryptographicException | SURVIVED | same behaviour / M07 argument, still valid: the only CryptographicException a test can provoke from AesGcm/ChaCha20Poly1305.Decrypt is AuthenticationTagMi | 14s
+N24 | chain buffer: observer invoked before zeroing | DETECTED | CbcEngineTests.The_stack_copy_of_the_secret_IV_is_zeroed_on_success_on_an_exception_and_on_cancellation | 10s
+N25 | chain buffer not zeroed in finally (observer sees the live chain) | DETECTED | CbcEngineTests.The_stack_copy_of_the_secret_IV_is_zeroed_on_success_on_an_exception_and_on_cancellation | 10s
+N26 | chain buffer: only half zeroed | DETECTED | CbcEngineTests.The_stack_copy_of_the_secret_IV_is_zeroed_on_success_on_an_exception_and_on_cancellation | 10s
+N27 | layer padding failure: observer receives the plaintext buffer before zeroing | DETECTED | ContainerZeroizationTests.A_padding_failure_after_authentication_zeroes_the_work_buffer_at_the_failure_points | 9s
+H03 | version check removed | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 6s
+H04 | version check widened (accepts 0 and 1) | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 4s
+H14 | generatorVersion check removed | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 8s
+H17 | generatorVersion: 0 or 4 accepted in either mode | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 6s
+H22 | payload-length check removed | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 5s
+H38 | header of 95 bytes accepted | DETECTED | ContainerVectorTests.ReadHeader_returns_the_public_fields_without_a_key_and_applies_the_same_checks | 7s
+H40 | payload length read little-endian | DETECTED | M07MutationGapTests.A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure; ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure; ContainerSpyTests.A_post_authentication_inner_failure_gives_the_same_single_exception_as_a_tag_failure | 3s
+L05 | encrypt: IV not zeroed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_encrypt_decrypt_and_verify | 17s
+L06 | decrypt: IV not zeroed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 21s
+L07 | encrypt: pipeline not disposed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_encrypt_decrypt_and_verify | 7s
+L08 | decrypt: pipeline not disposed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 6s
+L09 | round keys not zeroed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures; ContainerSpyTests.Successful_decrypt_derives_only_the_AEAD_key_first_and_the_DCL_steps_only_after_the_tag | 5s
+L10 | K_T not zeroed in finally (early clear kept) | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_encrypt_decrypt_and_verify | 8s
+L11 | early K_T clear removed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 5s
+C73 | encrypt: K_A not zeroed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_encrypt_decrypt_and_verify | 9s
+C74 | authenticate: K_A not zeroed | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 10s
+N09 | decrypt: payload released only after the result was allocated | DETECTED | SecretClearingTests.The_authenticated_payload_is_released_before_the_result_is_allocated | 4s
+C38 | AAD re-serialized from the parsed fields instead of the bytes read | SURVIVED | same behaviour / M07 argument, still valid: EnvelopeHeader.Parse already enforces a canonical header (magic DCLX, version 0, flags 0, generator version fi | 13s
+C27 | mode 1: seed region set to a non-zero value by the writer | SURVIVED | same behaviour / M07 argument, still valid: the mode-1 (identity) inner layer clears the seed region after this write (IdentityInnerLayer.Encrypt calls se | 13s
+C59 | negative inner length not rejected explicitly | SURVIVED | same behaviour / allocating an array of negative length throws inside the same try, which gives the same constant failure | 26s
+C60 | inner length above the payload length not rejected | DETECTED | M07MutationKillTests.C60_C62_a_layer_that_reports_a_plaintext_longer_than_the_payload_is_a_decryption_failure | 8s
+V13 | AAD (both sides) excludes the key schedule version | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext | 4s
+V01 | version: only the low byte checked | DETECTED | ContainerTests.Every_bit_of_every_header_byte_flipped_is_rejected_with_the_documented_outcome | 7s
+V02 | key schedule version check removed | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 6s
+V03 | key schedule version 0 accepted | DETECTED | ContainerVectorTests.Every_invalid_vector_is_rejected_with_exactly_the_specified_outcome | 8s
+V04 | writer omits the key schedule version | DETECTED | ContainerVectorTests.Every_valid_vector_is_reproduced_byte_for_byte_and_decrypts_to_the_plaintext; M07MutationGapTests.A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure; ContainerOutOfMemoryTests.OutOfMemory_after_authentication_propagates_unchanged_and_is_not_reported_as_a_decryption_failure | 5s
+V05 | length truncated to 32 bits before the checks | DETECTED | ContainerFuzzTests.Header_fuzzing_gives_only_the_format_exception_and_agrees_with_an_independent_predicate | 5s
+V06 | 64-bit cap comparison removed (range check on the signed value remains) | SURVIVED | same behaviour / any 64-bit value above the cap is either above the cap or negative as a signed number, and the range check that follows rejects both | 14s
+V07 | key schedule check after the flags check | DETECTED | ContainerVectorTests.When_several_fields_are_wrong_the_first_check_of_the_specified_order_gives_the_reason | 13s
+V08 | plaintext cap after the inner layer removed | DETECTED | M07MutationKillTests.M08_a_plaintext_above_64_MiB_is_a_decryption_failure_even_when_the_payload_is_legal | 9s
+V09 | SecretMemory.Clear does not clear | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 5s
+V10 | SecretMemory.Clear leaves the last byte | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 4s
+V11 | default mode is the experimental one | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_encrypt_decrypt_and_verify | 9s
+V12 | pipeline disposal does not clear the round keys | DETECTED | SecretClearingTests.Every_key_buffer_is_cleared_on_authentication_padding_and_cancellation_failures | 4s
+X01 | publication replaces an existing file (Windows) | DETECTED | CliM08Tests.Racing_publishers_have_exactly_one_winner | 25s
+X02 | default --mode is dcl | DETECTED | CliM08Tests.The_default_mode_is_standard_AEAD_and_the_experimental_mode_is_announced | 28s
+X03 | --mode aead mapped to the experimental mode | DETECTED | CliBehaviourTests.Inspect_without_a_key_reads_the_header_only_and_never_opens_a_key | 24s
+X04 | chacha silently mapped to AES | DETECTED | CliCorpusRoundTripTests.Round_trip_preserves_the_hash_and_leaves_originals_untouched | 16s
+X05 | encrypt: platform probe ignored | DETECTED | CliBehaviourTests.An_unsupported_aead_fails_with_exit_5_and_no_fallback_and_no_output | 45s
+X06 | decrypt: platform probe ignored | DETECTED | CliBehaviourTests.An_unsupported_aead_fails_with_exit_5_and_no_fallback_and_no_output | 22s
+X07 | encrypt: key array not zeroed | SURVIVED | not observable / the array is local to the command; code review only | 32s
+X08 | decrypt: plaintext array not zeroed | SURVIVED | not observable / the array is local to the command; code review only | 33s
+X09 | failed authentication exits 0 in verify | DETECTED | CliBehaviourTests.Wrong_key_exits_4_and_leaves_no_output_for_decrypt_and_verify | 9s
+X10 | inspect without a key claims AUTHENTICATED | DETECTED | CliM08Tests.Inspect_separates_unauthenticated_metadata_from_authenticated_information | 17s
+X11 | inspect with a key on a forged file claims AUTHENTICATED | DETECTED | CliM08Tests.Inspect_separates_unauthenticated_metadata_from_authenticated_information | 27s
+X12 | inspect: failed authentication exits 0 | DETECTED | CliM08Tests.Inspect_separates_unauthenticated_metadata_from_authenticated_information | 25s
+X13 | inspect --key does not verify | DETECTED | CliM08Tests.Inspect_separates_unauthenticated_metadata_from_authenticated_information | 17s
+X14 | experimental note removed | DETECTED | CliM08Tests.The_default_mode_is_standard_AEAD_and_the_experimental_mode_is_announced | 19s
+X15 | encrypt does not register the cancel guard | DETECTED | CliHardeningTests.A_cancel_request_during_the_write_scrubs_and_removes_the_temp_file_and_creates_no_output | 22s
+X16 | decrypt does not register the cancel guard | DETECTED | CliHardeningTests.The_cancel_handler_is_registered_for_decrypt_too_and_removed_after_failures | 33s
+X17 | option given twice accepted | DETECTED | CliM08Tests.Invalid_arguments_exit_2_with_a_pointer_to_help_or_the_option | 24s
+X18 | flag given twice accepted | DETECTED | CliM08Tests.Invalid_arguments_exit_2_with_a_pointer_to_help_or_the_option | 16s
+X19 | input limit one byte too large | DETECTED | CliBehaviourTests.An_input_above_64_MiB_is_refused_for_encryption_without_reading_it | 11s
+W01 | existing output not checked up front | DETECTED | CliM08Tests.An_existing_output_is_reported_before_the_key_or_the_input_is_opened | 22s
+W02 | cancellation ignored between chunks | DETECTED | CliHardeningTests.A_cancel_between_chunks_stops_the_write_scrubs_only_the_written_bytes_and_leaves_nothing | 10s
+W03 | cancellation ignored before publication | DETECTED | CliHardeningTests.A_cancel_request_during_the_write_scrubs_and_removes_the_temp_file_and_creates_no_output | 6s
+W04 | temporary file not removed on failure | DETECTED | CliHardeningTests.A_failing_close_does_not_prevent_the_scrub_and_delete_and_the_scrub_uses_the_open_handle | 22s
+W05 | temporary file not zero-filled before removal | DETECTED | CliHardeningTests.A_failing_close_does_not_prevent_the_scrub_and_delete_and_the_scrub_uses_the_open_handle | 6s
+W06 | data not flushed to disk before publication | SURVIVED | not observable / only a power failure shows a missing flush | 35s
+W07 | writes are possible after a cancellation closed the writer | DETECTED | CliHardeningTests.After_CloseForCancel_no_new_output_or_temp_file_is_created | 34s
+W08 | output cleared of its content: only the first chunk is written | DETECTED | CliHardeningTests.A_cancel_between_chunks_stops_the_write_scrubs_only_the_written_bytes_and_leaves_nothing | 7s
+F01 | keygen ignores missing owner-only permissions | DETECTED | CliM08Tests.Keygen_fails_closed_when_the_file_system_ignores_permissions_unless_explicitly_allowed | 23s
+F02 | keygen: --allow-unprotected always on | DETECTED | CliM08Tests.Keygen_fails_closed_when_the_file_system_ignores_permissions_unless_explicitly_allowed | 18s
+F03 | keygen writes the key before the permission check | DETECTED | CliM08Tests.Keygen_fails_closed_when_the_file_system_ignores_permissions_unless_explicitly_allowed | 25s
+F04 | key is all zero | DETECTED | CliHardeningTests.Failures_after_the_output_was_resolved_leave_the_whole_tree_byte_identical | 8s
+F05 | keygen overwrites an existing file (Windows) | DETECTED | CliM08Tests.Racing_keygen_calls_on_one_path_have_exactly_one_winner_and_never_replace_its_key | 20s
+F06 | Windows: ACL protection not required | DETECTED | CliM08Tests.Windows_ACLs_that_are_missing_inherited_or_shared_are_not_owner_only | 16s
+F07 | Windows: other accounts tolerated | DETECTED | CliM08Tests.Windows_ACLs_that_are_missing_inherited_or_shared_are_not_owner_only | 26s
+F08 | Windows: ACL inherited from the directory | SURVIVED | same behaviour here / a file created with an explicit ACL is reported as protected by Windows either way (measured on NTFS) | 33s
+F09 | Unix: other-read bit ignored | DETECTED | CliM08Tests.Unix_modes_with_any_group_or_other_bit_are_not_owner_only | 46s
+F10 | failed permission check counts as protected | SURVIVED | not provoked / needs a file system that refuses the permission query | 31s
+F11 | keygen: file not removed after a refusal | DETECTED | CliM08Tests.A_cancel_request_during_keygen_removes_the_file_and_a_later_one_does_not_report_a_finished_key_as_cancelled | 15s
+F12 | keygen: key buffer not zeroed | SURVIVED | not observable / the pinned array is local to keygen; code review only | 34s
+I01 | key longer than 32 bytes accepted | DETECTED | CliHardeningTests.A_hex_or_text_key_file_gets_a_hint_without_echoing_any_of_its_bytes | 7s
+I02 | input size limit not enforced | DETECTED | CliBehaviourTests.An_input_above_64_MiB_is_refused_for_encryption_without_reading_it | 16s
+I03 | file opened for shared writing | SURVIVED | not tested / sharing affects only a concurrent writer; RequireEnd and the single read bound the effect | 35s
+G01 | Windows device names accepted as output | DETECTED | CliHardeningTests.Device_names_and_device_namespaces_are_refused_as_output | 28s
+G02 | alternate data streams accepted as output | DETECTED | CliHardeningTests.An_alternate_data_stream_output_never_modifies_an_existing_companion_file | 6s
+G03 | device namespace accepted | DETECTED | CliHardeningTests.A_device_or_directory_as_input_or_key_gives_exit_2_and_a_clear_message | 6s
+S01 | signals: handler does not wait for the cleanup | SURVIVED | process level / the handler ends the process; checked with real processes in acceptance.py, not by the in-process tests | 78s
+R01 | out of memory escapes | DETECTED | CliM08Tests.Out_of_memory_is_a_reported_error_and_leaves_no_output | 29s
+R02 | a failing console fails the command | DETECTED | CliM08Tests.A_console_that_cannot_be_written_does_not_change_the_result_of_a_finished_command | 18s
+R03 | keygen: cancellation ignored at commit | DETECTED | CliM08Tests.A_cancel_request_during_keygen_removes_the_file_and_a_later_one_does_not_report_a_finished_key_as_cancelled | 16s
+R04 | keygen: not registered for cancellation | DETECTED | CliM08Tests.A_cancel_request_during_keygen_removes_the_file_and_a_later_one_does_not_report_a_finished_key_as_cancelled | 19s
+R05 | finished output not recorded as published | DETECTED | CliM08Tests.A_cancel_request_during_keygen_removes_the_file_and_a_later_one_does_not_report_a_finished_key_as_cancelled | 17s
+R06 | header not judged before the size | DETECTED | CliM08Tests.A_wrong_key_file_is_a_usage_error_even_for_a_malformed_container_and_the_header_decides_before_the_size | 26s
+U11 | output zero-filled after a link attempt | DETECTED | CliM08Tests.A_link_that_succeeded_but_was_reported_as_failed_never_destroys_the_published_output | 20s
+U01 | Linux: rename may replace | DETECTED | CliM08Tests.Racing_publishers_have_exactly_one_winner | 22s
+U02 | Linux: error of renameat2 ignored | DETECTED | CliM08Tests.Racing_publishers_have_exactly_one_winner | 9s
+U03 | link failure ignored | DETECTED | CliM08Tests.Racing_publishers_have_exactly_one_winner | 4s
+U04 | link path leaves the temporary name | DETECTED | CliM08Tests.Publish_never_replaces_an_existing_file_and_moves_the_content_otherwise | 5s
+U05 | decrypted file created with the default mode | DETECTED | CliM08Tests.On_unix_decrypted_files_are_owner_only_and_a_dangling_symlink_counts_as_an_existing_output | 7s
+U06 | decrypt does not ask for an owner-only output | DETECTED | CliM08Tests.On_unix_decrypted_files_are_owner_only_and_a_dangling_symlink_counts_as_an_existing_output | 21s
+U07 | keygen creates the key with the default mode | DETECTED | CliCorpusRoundTripTests.Round_trip_preserves_the_hash_and_leaves_originals_untouched | 6s
+U08 | input longer than reported accepted | DETECTED | CliM08Tests.A_pseudo_file_that_reports_length_zero_but_delivers_data_is_refused | 7s
+U09 | device names rejected in Unix directories | DETECTED | CliM08Tests.On_unix_decrypted_files_are_owner_only_and_a_dangling_symlink_counts_as_an_existing_output | 17s
+U10 | a dangling symbolic link output is replaced (plain move) | DETECTED | CliM08Tests.Racing_publishers_have_exactly_one_winner | 4s
+TOTAL 237, DETECTED 208, SURVIVED 29

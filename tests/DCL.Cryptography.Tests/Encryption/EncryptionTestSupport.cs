@@ -19,6 +19,9 @@ internal static class EncryptionTestSupport
     public static void SkipUnlessSupported(AeadAlgorithm algorithm) =>
         Assert.SkipUnless(Supported(algorithm), $"{algorithm} is not supported on this platform.");
 
+    /// <summary>Mode 2 (experimental layer) with AES-256-GCM: the case that exercises every step.</summary>
+    public static EncryptionOptions Dcl2 { get; } = new(DclMode.DclInsideAead);
+
     public static byte[] MasterKey { get; } = Seq(32, 0xA1);
 
     public static string Outcome(Func<byte[]> action)
@@ -28,7 +31,7 @@ internal static class EncryptionTestSupport
             action();
             return "ok";
         }
-        catch (EnvelopeFormatException e)
+        catch (ContainerFormatException e)
         {
             return "format:" + e.Reason;
         }
@@ -45,7 +48,7 @@ internal static class EncryptionTestSupport
         return copy;
     }
 
-    public static EnvelopeContext SpyContext(List<string> log, bool useDclLayer = true, byte[]? fixedSeed = null) => new()
+    public static ContainerContext SpyContext(List<string> log, bool useDclLayer = true, byte[]? fixedSeed = null) => new()
     {
         Trace = log.Add,
         Layer = new SpyInnerLayer(useDclLayer ? new DclInnerLayer(fixedSeed, log.Add) : IdentityInnerLayer.Instance, log),

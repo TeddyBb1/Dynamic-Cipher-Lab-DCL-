@@ -1,0 +1,28 @@
+== Linux process on v9fs (/mnt/c)
+$ dcl keygen --out a.key
+error: the file system does not enforce owner-only permissions, so the key file would be readable by others; nothing was written. Choose another location or pass --allow-unprotected
+exit 5
+0
+$ dcl keygen --out b.key --allow-unprotected
+warning: this file system does not restrict the key file to its owner; anyone with access to it can read the key
+key file created (32 random bytes, contents not shown)
+exit 0
+$ dcl encrypt --key b.key --in in.txt --out c.dcl
+warning: the key file is accessible by group or others (permissions broader than the current user); run chmod 600 on it
+encrypted 6 bytes into 118 bytes (mode 1, aead 1)
+exit 0
+$ dcl encrypt --key b.key --in in.txt --out c.dcl
+error: the output already exists; refusing to overwrite it
+exit 5
+$ dcl decrypt --key b.key --in c.dcl --out out.txt
+warning: the key file is accessible by group or others (permissions broader than the current user); run chmod 600 on it
+decrypted 6 bytes
+exit 0
+identical
+total 0
+drwxrwxrwx 1 512 Dec 23  2026 .
+drwxrwxrwx 1 512 Dec 23  2026 ..
+-rwxrwxrwx 1  32 Dec 23  2026 b.key
+-rwxrwxrwx 1 118 Dec 23  2026 c.dcl
+-rwxrwxrwx 1   6 Dec 23  2026 in.txt
+-rwxrwxrwx 1   6 Dec 23  2026 out.txt

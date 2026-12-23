@@ -245,6 +245,6 @@ public sealed class KeyScheduleTests
     public void Library_exposes_no_public_key_schedule_type()
     {
         Assert.False(typeof(DclKeySchedule).IsPublic);
-        Assert.DoesNotContain(typeof(DclEnvelope).Assembly.GetExportedTypes(), t => t.Namespace == "DCL.Cryptography.KeyManagement");
+        Assert.DoesNotContain(typeof(DclContainer).Assembly.GetExportedTypes(), t => t.Namespace == "DCL.Cryptography.KeyManagement");
     }
 }

@@ -27,13 +27,13 @@ public sealed class M07MutationGapTests
     public void A_non_cancellation_inner_failure_after_the_caller_cancelled_is_still_the_constant_failure()
     {
         SkipUnlessSupported(AeadAlgorithm.Aes256Gcm);
-        var envelope = DclEnvelope.Encrypt(MasterKey, Rule(10), new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm));
+        var container = DclContainer.Encrypt(MasterKey, Rule(10), new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm));
         using var source = new CancellationTokenSource();
-        var ctx = new EnvelopeContext { Layer = new CancelThenFailLayer(source) };
-        Assert.Throws<DecryptionFailedException>(() => EnvelopeCore.Decrypt(ctx, MasterKey, envelope, DecryptionPolicy.Default, source.Token));
+        var ctx = new ContainerContext { Layer = new CancelThenFailLayer(source) };
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(ctx, MasterKey, container, DecryptionPolicy.Default, source.Token));
     }
 
-    /// <summary>The padding check itself rejects an empty and a short buffer (not only the envelope's length rules). Mutant E30 turned out to be equivalent (see run_mutations_m07.py).</summary>
+    /// <summary>The padding check itself rejects an empty and a short buffer (not only the container's length rules). Mutant E30 turned out to be equivalent (see run_mutations_m07.py).</summary>
     [Fact]
     public void RemovePadding_rejects_an_empty_and_a_short_buffer()
     {
@@ -52,23 +52,23 @@ public sealed class M07MutationGapTests
     {
         SkipUnlessSupported(AeadAlgorithm.Aes256Gcm);
         var plaintext = Rule(50);
-        var envelope = DclEnvelope.Encrypt(MasterKey, plaintext, new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm));
+        var container = DclContainer.Encrypt(MasterKey, plaintext, new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm));
         var changed = false;
-        var ctx = new EnvelopeContext
+        var ctx = new ContainerContext
         {
             Trace = step =>
             {
                 if (step == "DeriveAeadKey" && !changed)
                 {
                     changed = true;
-                    for (var i = EnvelopeHeader.SaltOffset; i < EnvelopeHeader.SeedOffset + EnvelopeHeader.SeedLength; i++)
+                    for (var i = ContainerHeader.SaltOffset; i < ContainerHeader.SeedOffset + ContainerHeader.SeedLength; i++)
                     {
-                        envelope[i] ^= 0x33;
+                        container[i] ^= 0x33;
                     }
                 }
             },
         };
-        Assert.Equal(plaintext, EnvelopeCore.Decrypt(ctx, MasterKey, envelope, DecryptionPolicy.Default, CancellationToken.None));
+        Assert.Equal(plaintext, ContainerCore.Decrypt(ctx, MasterKey, container, DecryptionPolicy.Default, CancellationToken.None));
         Assert.True(changed);
     }
 }

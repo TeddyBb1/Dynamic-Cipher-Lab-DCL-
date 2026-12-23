@@ -1,0 +1,18 @@
+== mode dcl, 64 MiB (maximum), Windows
+key file created (32 random bytes, contents not shown)
+encrypted 67108864 bytes into 67108992 bytes (mode 2, aead 1)
+note: the DCL-128 layer is experimental and adds no security; the protection is the standard AEAD
+
+real	1m40.474s
+user	0m0.000s
+sys	0m0.030s
+exit 0
+67108992
+decrypted 67108864 bytes
+
+real	1m44.745s
+user	0m0.015s
+sys	0m0.015s
+exit 0
+0a6906d3c8fcba668d2943e2f48f68aa5dea6ddbb4f1fc4ce9d5da5f45297dbc *p.bin
+0a6906d3c8fcba668d2943e2f48f68aa5dea6ddbb4f1fc4ce9d5da5f45297dbc *q.bin

@@ -52,6 +52,9 @@ public sealed class XorRoundKeyTransformation : IReversibleTransformation, IDisp
         CryptographicOperations.ZeroMemory(_subkey);
     }
 
+    /// <summary>Gets whether the private subkey copy is all zero (internal check that <see cref="Dispose"/> cleared it; no subkey byte is returned).</summary>
+    internal bool IsCleared => !_subkey.AsSpan().ContainsAnyExcept((byte)0);
+
     /// <summary>Returns the type name only; the subkey is never printed.</summary>
     public override string ToString() => nameof(XorRoundKeyTransformation);
 

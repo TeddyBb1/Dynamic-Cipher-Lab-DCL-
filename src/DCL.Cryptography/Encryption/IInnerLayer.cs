@@ -7,7 +7,7 @@ using DCL.Cryptography.Transformations;
 namespace DCL.Cryptography.Encryption;
 
 /// <summary>
-/// The inner layer of the envelope (ENCRYPTION_ENGINE_SPECIFICATION.md section 6). Internal so that tests can substitute the identity layer or a spy.
+/// The inner layer of the container (ENCRYPTION_ENGINE_SPECIFICATION.md section 6). Internal so that tests can substitute the identity layer or a spy.
 /// An implementation receives the master key as a span only for the duration of one call and must not retain it.
 /// </summary>
 internal interface IInnerLayer
@@ -54,12 +54,14 @@ internal sealed class DclInnerLayer : IInnerLayer
     private readonly byte[]? _fixedSeed;
     private readonly Action<string>? _trace;
     private readonly Action<string, ReadOnlySpan<byte>>? _observer;
+    private readonly Action<string, bool>? _secretObserver;
 
-    public DclInnerLayer(byte[]? fixedSeed = null, Action<string>? trace = null, Action<string, ReadOnlySpan<byte>>? observer = null)
+    public DclInnerLayer(byte[]? fixedSeed = null, Action<string>? trace = null, Action<string, ReadOnlySpan<byte>>? observer = null, Action<string, bool>? secretObserver = null)
     {
         _fixedSeed = fixedSeed;
         _trace = trace;
         _observer = observer;
+        _secretObserver = secretObserver;
     }
 
     public int GetPayloadLength(int plaintextLength) => DclCbcEngine.PaddedLength(plaintextLength);
@@ -80,8 +82,8 @@ internal sealed class DclInnerLayer : IInnerLayer
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(iv);
-            pipeline?.Dispose();
+            SecretMemory.Clear(iv, "IV", _secretObserver);
+            DisposePipeline(pipeline);
         }
     }
 
@@ -111,8 +113,17 @@ internal sealed class DclInnerLayer : IInnerLayer
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(iv);
-            pipeline?.Dispose();
+            SecretMemory.Clear(iv, "IV", _secretObserver);
+            DisposePipeline(pipeline);
+        }
+    }
+
+    private void DisposePipeline(ExperimentalTransformationPipeline? pipeline)
+    {
+        if (pipeline is not null)
+        {
+            pipeline.Dispose();
+            _secretObserver?.Invoke("Pipeline", pipeline.SubkeysCleared);
         }
     }
 
@@ -142,13 +153,13 @@ internal sealed class DclInnerLayer : IInnerLayer
             DclKeySchedule.DeriveRoundKeys(transformKey, n, roundKeys[..(DclKeySchedule.RoundKeyLength * n)]);
             _trace?.Invoke("DeriveIv");
             DclKeySchedule.DeriveIv(transformKey, n, iv);
-            CryptographicOperations.ZeroMemory(transformKey);
+            SecretMemory.Clear(transformKey, "K_T.early", _secretObserver);
             return ExperimentalTransformationPipeline.Create(profile, roundKeys[..(DclKeySchedule.RoundKeyLength * n)]);
         }
         finally
         {
-            CryptographicOperations.ZeroMemory(transformKey);
-            CryptographicOperations.ZeroMemory(roundKeys);
+            SecretMemory.Clear(transformKey, "K_T", _secretObserver);
+            SecretMemory.Clear(roundKeys, "RoundKeys", _secretObserver);
         }
     }
 }

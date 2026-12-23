@@ -1,5 +1,7 @@
 # DCL-128 Security Model
 
+> **M08 superseding note.** This document is the M01 design baseline. The implemented format is the `.dcl` container version 1 (DCL_CONTAINER_SPECIFICATION.md): fixed 96-byte header fully authenticated, mode 1 = standard AEAD only (default, recommended), mode 2 = experimental DCL-128 inside the AEAD, no unauthenticated mode, no explicit profile block, no passwords. Where the header, sizes or modes below differ (instance id, "Experimental" mode without a tag, profile block, 4 KiB header), the container specification applies. Threat assumptions, non-goals and the claims of section 1 are unchanged: the standard AEAD provides all guarantees and DCL-128 adds none. The key-handling rules implemented by the CLI are in PORTABILITY_REPORT.md section 3.
+>
 > **M07 superseding note.** This document is the M01 design baseline. For the M07 envelope (90-byte header with the seed in the AAD, modes 1 = AEAD only and 2 = DCL-128 CBC inside AEAD, generator version 4, no explicit DCLP profile block, payload cap 64 MiB + 16, outcomes including cancellation and platform-not-supported) the specifications `AEAD_SPECIFICATION.md`, `ENCRYPTION_ENGINE_SPECIFICATION.md` and `KEY_SCHEDULE_SPECIFICATION.md` apply, and every divergence from this text is listed in `M07_SPEC_ERRATA.md` (section "SECURITY_MODEL.md versus M07"). The security claims in section 1 are unchanged: the standard AEAD provides all guarantees and DCL-128 adds none.
 
 Status: design baseline for Milestone M01 (Foundation and Architecture), format version 1, generator version 1.

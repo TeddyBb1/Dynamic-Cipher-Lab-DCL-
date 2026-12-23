@@ -28,6 +28,7 @@ internal static class OutputWriter
     private static readonly object Gate = new(); // protects the pending state and the final move; held only briefly, never during the data write
     private static Pending? _pending;
     private static bool _closed;
+    private static bool _published;
 
     /// <summary>State of the write in progress. Only the writing thread touches the file; the Ctrl+C handler only sets <see cref="CancelRequested"/> and waits.</summary>
     private sealed class Pending
@@ -60,7 +61,12 @@ internal static class OutputWriter
     /// 64 KiB chunks; a cancel request (<see cref="AbortPending"/>) is honoured between chunks and before the final move, by this thread, which zero-fills
     /// and deletes its own temp file. Once the move has happened the output is complete and is kept.
     /// </summary>
-    public static void WriteNew(string path, ReadOnlySpan<byte> data, WriteHooks? hooks)
+    /// <param name="path">The output path.</param>
+    /// <param name="data">The complete content.</param>
+    /// <param name="hooks">Test seams.</param>
+    /// <param name="ownerOnly">Unix: create the file with mode 0600 (used for decrypted data); otherwise the umask applies. Windows: the directory's inherited ACL applies.</param>
+    /// <returns>Null, or the second name of the finished output that could not be removed (Unix link fallback only).</returns>
+    public static string? WriteNew(string path, ReadOnlySpan<byte> data, WriteHooks? hooks, bool ownerOnly = false)
     {
         var full = RequireFresh(path);
         var directory = Path.GetDirectoryName(full)!;
@@ -70,6 +76,8 @@ internal static class OutputWriter
             var state = new Pending();
             FileStream? stream = null;
             var moved = false;
+            var linkAttempted = false;
+            string? leftover = null;
             long written = 0; // bytes handed to the file so far: only these are zero-filled on a failure
             try
             {
@@ -82,7 +90,13 @@ internal static class OutputWriter
 
                     try
                     {
-                        stream = new FileStream(temp, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.Delete, BufferSize = 1 });
+                        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.Delete, BufferSize = 1 };
+                        if (ownerOnly && !OperatingSystem.IsWindows())
+                        {
+                            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                        }
+
+                        stream = new FileStream(temp, options);
                     }
                     catch (PathTooLongException)
                     {
@@ -108,16 +122,21 @@ internal static class OutputWriter
                 {
                     ThrowIfCancelled(state);
                     SetHidden(temp, hidden: false);
-                    File.Move(temp, full, overwrite: false);
+                    leftover = FilePublisher.Publish(temp, full, ref linkAttempted) ? null : temp;
                     moved = true;
+                    _published = true;
                     _pending = null;
                 }
+
+                return leftover;
             }
             catch
             {
                 if (!moved && stream is not null)
                 {
-                    Discard(stream, temp, written, hooks); // only a file this call created is ever deleted
+                    // Only a file this call created is ever deleted. After a link attempt it is not zero-filled: on NFS link can report a failure although it
+                    // succeeded, and then the temp file and the published output are the same file (review finding 1).
+                    Discard(stream, temp, linkAttempted ? 0 : written, hooks);
                 }
 
                 throw;
@@ -171,7 +190,23 @@ internal static class OutputWriter
         return true;
     }
 
-    /// <summary>Test seam: whether the write in progress has received a cancel request.</summary>
+    /// <summary>Gets a value indicating whether this process has completed an output: a later signal must not report it as cancelled.</summary>
+    public static bool Published
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return _published;
+            }
+        }
+    }
+
+    /// <summary>Makes a file that another class writes (the key file) take part in cancellation: a signal waits until it is committed or removed.</summary>
+    /// <returns>The scope; dispose it on the same thread.</returns>
+    public static TrackedWrite Track() => new();
+
+    /// <summary>Gets a value indicating whether the write in progress has received a cancel request (test seam).</summary>
     internal static bool PendingCancelRequested
     {
         get
@@ -188,6 +223,7 @@ internal static class OutputWriter
     {
         lock (Gate)
         {
+            _published = false;
             _closed = false;
         }
     }
@@ -198,6 +234,53 @@ internal static class OutputWriter
         lock (Gate)
         {
             _closed = true;
+        }
+    }
+
+    /// <summary>The scope returned by <see cref="Track"/>.</summary>
+    internal sealed class TrackedWrite : IDisposable
+    {
+        private readonly Pending _state = new();
+
+        public TrackedWrite()
+        {
+            Monitor.Enter(WriteLock);
+            lock (Gate)
+            {
+                if (!_closed)
+                {
+                    _pending = _state;
+                    return;
+                }
+            }
+
+            Monitor.Exit(WriteLock);
+            throw new CliException(CliApp.Cancelled, "the operation was cancelled");
+        }
+
+        /// <summary>Declares the file complete, or throws if a cancellation was requested before.</summary>
+        public void Commit()
+        {
+            lock (Gate)
+            {
+                ThrowIfCancelled(_state);
+                _published = true;
+                _pending = null;
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (Gate)
+            {
+                if (ReferenceEquals(_pending, _state))
+                {
+                    _pending = null;
+                }
+            }
+
+            _state.Done.Set();
+            Monitor.Exit(WriteLock);
         }
     }
 
@@ -270,6 +353,11 @@ internal static class OutputWriter
 
     private static void SetHidden(string temp, bool hidden)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // the leading dot hides it; there are no such attributes to set
+        }
+
         try
         {
             File.SetAttributes(temp, hidden ? FileAttributes.Hidden | FileAttributes.Temporary : FileAttributes.Normal);

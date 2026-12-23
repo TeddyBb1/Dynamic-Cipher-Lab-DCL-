@@ -1,6 +1,6 @@
 namespace DCL.Cryptography.Encryption;
 
-/// <summary>The envelope mode byte (AEAD_SPECIFICATION.md section 2).</summary>
+/// <summary>The container mode byte (AEAD_SPECIFICATION.md section 2).</summary>
 public enum DclMode : byte
 {
     /// <summary>Mode 1: standard AEAD only; the inner layer is the identity.</summary>

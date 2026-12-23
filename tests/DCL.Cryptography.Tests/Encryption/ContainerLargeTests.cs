@@ -9,7 +9,7 @@ namespace DCL.Cryptography.Tests.Encryption;
 /// 10 MiB round trips. The two AEAD-only ones (cheap: a single AEAD pass) and the cancellation test run in the default suite;
 /// the two DCL-layer ones are slow by design (16-byte blocks through 40 transformations each) and need DCL_RUN_M07_LARGE=1.
 /// </summary>
-public sealed class EnvelopeLargeTests
+public sealed class ContainerLargeTests
 {
     private const string Skip = "Set DCL_RUN_M07_LARGE=1 to run the 10 MiB DCL-layer M07 tests.";
 
@@ -26,13 +26,13 @@ public sealed class EnvelopeLargeTests
         SkipUnlessSupported(aead);
         var pt = Random(10 * 1024 * 1024);
         var sw = Stopwatch.StartNew();
-        var envelope = DclEnvelope.Encrypt(MasterKey, pt, new EncryptionOptions(mode, aead));
+        var container = DclContainer.Encrypt(MasterKey, pt, new EncryptionOptions(mode, aead));
         var encrypt = sw.Elapsed;
         sw.Restart();
-        var back = DclEnvelope.Decrypt(MasterKey, envelope);
+        var back = DclContainer.Decrypt(MasterKey, container);
         var decrypt = sw.Elapsed;
         Assert.True(pt.AsSpan().SequenceEqual(back));
-        Assert.Equal(106 + (mode == DclMode.AeadOnly ? pt.Length : pt.Length + 16), envelope.Length);
+        Assert.Equal(112 + (mode == DclMode.AeadOnly ? pt.Length : pt.Length + 16), container.Length);
         TestContext.Current.SendDiagnosticMessage($"10 MiB {mode}/{aead}: encrypt {encrypt.TotalSeconds:F2} s, decrypt {decrypt.TotalSeconds:F2} s");
     }
 
@@ -41,13 +41,13 @@ public sealed class EnvelopeLargeTests
     {
         var plaintext = Random(10 * 1024 * 1024);
         var scratch = new List<byte[]>();
-        var context = new EnvelopeContext { ScratchObserver = scratch.Add };
+        var context = new ContainerContext { ScratchObserver = scratch.Add };
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
         byte[]? output = null;
         var sw = Stopwatch.StartNew();
-        Assert.Throws<OperationCanceledException>(() => output = EnvelopeCore.Encrypt(context, MasterKey, plaintext, EncryptionOptions.Default, null, cts.Token));
+        Assert.Throws<OperationCanceledException>(() => output = ContainerCore.Encrypt(context, MasterKey, plaintext, Dcl2, null, cts.Token));
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(20), "cancellation must be prompt, not after the whole 10 MiB");
-        Assert.Null(output); // no envelope was produced
+        Assert.Null(output); // no container was produced
         Assert.Single(scratch);
         Assert.All(scratch[0], b => Assert.Equal(0, b)); // the padded-plaintext scratch buffer holds no partial ciphertext or plaintext
     }

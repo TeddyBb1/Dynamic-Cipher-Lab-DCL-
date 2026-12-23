@@ -23,6 +23,11 @@ internal static class Program
         Console.Error.WriteLine("DclBench must be run in Release (dotnet run -c Release). Refusing to measure a Debug build.");
         return 2;
 #else
+        if (args.Length > 0 && args[0] == "--compare")
+        {
+            return Comparison.Run(args.Length > 1 ? args[1] : null);
+        }
+
         var csv = Arg(args, "--csv");
         var md = Arg(args, "--md");
         var cores = Arg(args, "--physical-cores") ?? "unknown";
@@ -38,15 +43,15 @@ internal static class Program
         Console.WriteLine($"CPU: {cpu}; logical {Environment.ProcessorCount}; {RuntimeInformation.OSDescription}; {RuntimeInformation.FrameworkDescription}");
 
         // (1) profile generation
-        Add("profile_generation", "CipherProfileGeneratorV4.GenerateFresh (via DclEnvelope.GenerateProfile)", 0, Measure(() => DclEnvelope.GenerateProfile(), 21), "per profile");
+        Add("profile_generation", "CipherProfileGeneratorV4.GenerateFresh (via DclContainer.GenerateProfile)", 0, Measure(() => DclContainer.GenerateProfile(), 21), "per profile");
 
-        // (2) fixed cost of a 0-byte envelope, public API only
+        // (2) fixed cost of a 0-byte container, public API only
         foreach (var (mode, aead) in Configs())
         {
             var options = new EncryptionOptions(mode, aead);
-            var env0 = DclEnvelope.Encrypt(Key, ReadOnlySpan<byte>.Empty, options);
-            Add("fixed_cost_0_bytes", $"encrypt {Label(mode, aead)}", 0, Measure(() => DclEnvelope.Encrypt(Key, ReadOnlySpan<byte>.Empty, options), 51), "0-byte plaintext");
-            Add("fixed_cost_0_bytes", $"decrypt {Label(mode, aead)}", 0, Measure(() => DclEnvelope.Decrypt(Key, env0), 51), "0-byte plaintext");
+            var env0 = DclContainer.Encrypt(Key, ReadOnlySpan<byte>.Empty, options);
+            Add("fixed_cost_0_bytes", $"encrypt {Label(mode, aead)}", 0, Measure(() => DclContainer.Encrypt(Key, ReadOnlySpan<byte>.Empty, options), 51), "0-byte plaintext");
+            Add("fixed_cost_0_bytes", $"decrypt {Label(mode, aead)}", 0, Measure(() => DclContainer.Decrypt(Key, env0), 51), "0-byte plaintext");
         }
 
         foreach (var size in sizes)
@@ -59,13 +64,13 @@ internal static class Program
             foreach (var (mode, aead) in Configs().Where(c => c.Aead == AeadAlgorithm.Aes256Gcm))
             {
                 var options = new EncryptionOptions(mode, aead);
-                var env = DclEnvelope.Encrypt(Key, plaintext, options);
-                Add("memory", $"encrypt {Label(mode, aead)}", size, MemoryOf(() => DclEnvelope.Encrypt(Key, plaintext, options)), "one call after warm-up");
-                Add("memory", $"decrypt {Label(mode, aead)}", size, MemoryOf(() => DclEnvelope.Decrypt(Key, env)), "one call after warm-up");
+                var env = DclContainer.Encrypt(Key, plaintext, options);
+                Add("memory", $"encrypt {Label(mode, aead)}", size, MemoryOf(() => DclContainer.Encrypt(Key, plaintext, options)), "one call after warm-up");
+                Add("memory", $"decrypt {Label(mode, aead)}", size, MemoryOf(() => DclContainer.Decrypt(Key, env)), "one call after warm-up");
             }
 
             // (3) DCL-128 CBC transform over the public pipeline
-            var profile = DclEnvelope.GenerateProfile();
+            var profile = DclContainer.GenerateProfile();
             var keyCount = profile.Rounds.Sum(r => r.Transformations.Count(t => t.Type == TransformationType.XorRoundKey));
             using var pipeline = ExperimentalTransformationPipeline.Create(profile, RandomNumberGenerator.GetBytes(keyCount * 16));
             var buffer = (byte[])plaintext.Clone();
@@ -83,22 +88,22 @@ internal static class Program
             foreach (var (mode, aead) in Configs())
             {
                 var options = new EncryptionOptions(mode, aead);
-                var env = DclEnvelope.Encrypt(Key, plaintext, options);
-                if (!DclEnvelope.Decrypt(Key, env).AsSpan().SequenceEqual(plaintext))
+                var env = DclContainer.Encrypt(Key, plaintext, options);
+                if (!DclContainer.Decrypt(Key, env).AsSpan().SequenceEqual(plaintext))
                 {
                     throw new InvalidOperationException("round trip failed");
                 }
 
                 var section = mode == DclMode.AeadOnly ? "aead_only" : "dcl_plus_aead";
-                Add(section, $"encrypt {Label(mode, aead)}", size, Measure(() => DclEnvelope.Encrypt(Key, plaintext, options), reps), "DclEnvelope.Encrypt, byte[] to byte[]");
-                Add(section, $"decrypt {Label(mode, aead)}", size, Measure(() => DclEnvelope.Decrypt(Key, env), reps), "DclEnvelope.Decrypt, byte[] to byte[]");
+                Add(section, $"encrypt {Label(mode, aead)}", size, Measure(() => DclContainer.Encrypt(Key, plaintext, options), reps), "DclContainer.Encrypt, byte[] to byte[]");
+                Add(section, $"decrypt {Label(mode, aead)}", size, Measure(() => DclContainer.Decrypt(Key, env), reps), "DclContainer.Decrypt, byte[] to byte[]");
             }
 
-            // (6) end-to-end byte[] to byte[] with the CLI defaults (mode 2, AES-256-GCM): encrypt then decrypt, throughput per direction pair
-            var defaults = EncryptionOptions.Default;
-            Add("end_to_end", "encrypt+decrypt mode2 aes256gcm (CLI defaults)", size, Measure(() => DclEnvelope.Decrypt(Key, DclEnvelope.Encrypt(Key, plaintext, defaults)), reps), "MiB/s counts plaintext bytes once per direction pair");
+            // (6) end-to-end byte[] to byte[] with the experimental mode 2 and with the default mode 1 (AES-256-GCM): encrypt then decrypt, throughput per direction pair
+            var defaults = new EncryptionOptions(DclMode.DclInsideAead);
+            Add("end_to_end", "encrypt+decrypt mode2 aes256gcm", size, Measure(() => DclContainer.Decrypt(Key, DclContainer.Encrypt(Key, plaintext, defaults)), reps), "MiB/s counts plaintext bytes once per direction pair");
             var aeadOnly = new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm);
-            Add("end_to_end", "encrypt+decrypt mode1 aes256gcm", size, Measure(() => DclEnvelope.Decrypt(Key, DclEnvelope.Encrypt(Key, plaintext, aeadOnly)), reps), "MiB/s counts plaintext bytes once per direction pair");
+            Add("end_to_end", "encrypt+decrypt mode1 aes256gcm", size, Measure(() => DclContainer.Decrypt(Key, DclContainer.Encrypt(Key, plaintext, aeadOnly)), reps), "MiB/s counts plaintext bytes once per direction pair");
         }
 
         File.WriteAllText(csv, ToCsv(), new UTF8Encoding(false));
@@ -234,13 +239,13 @@ internal static class Program
     private static string ToMarkdown(string cpu, string cores, int[] sizes)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("# M07 performance results (DCL envelope, provisional)");
+        sb.AppendLine("# M07 performance results (DCL container, provisional)");
         sb.AppendLine();
         sb.AppendLine("All numbers below are produced by `tools/DclBench` (Release, single thread) and are copied verbatim from `docs/crypto/data/m07_performance_raw.csv`. Cells show `median (min-max) ms; MiB/s of the median`.");
         sb.AppendLine();
         sb.AppendLine("## Statement on cost versus security");
         sb.AppendLine();
-        sb.AppendLine("The extra computation of the experimental DCL-128 inner layer (mode 2) is a cost, not a security gain. The standard AEAD (AES-256-GCM or ChaCha20-Poly1305) alone provides all confidentiality and integrity guarantees of the envelope (SECURITY_MODEL.md, AEAD_SPECIFICATION.md). A slower mode 2 must not be read as stronger; no security claim is derived from any timing in this document.");
+        sb.AppendLine("The extra computation of the experimental DCL-128 inner layer (mode 2) is a cost, not a security gain. The standard AEAD (AES-256-GCM or ChaCha20-Poly1305) alone provides all confidentiality and integrity guarantees of the container (SECURITY_MODEL.md, AEAD_SPECIFICATION.md). A slower mode 2 must not be read as stronger; no security claim is derived from any timing in this document.");
         sb.AppendLine();
         sb.AppendLine("## Machine");
         sb.AppendLine();
@@ -261,8 +266,8 @@ internal static class Program
         sb.AppendLine("## Method");
         sb.AppendLine();
         sb.AppendLine("- Timer: `Stopwatch.GetTimestamp`; warm-up calls (two before the 21-repetition operations, one before the 7-repetition ones), a forced `GC.Collect()`, then 21 repetitions for 0 B to 64 KiB operations and 7 repetitions for 1 MiB and 10 MiB. Median, minimum and maximum are reported; MiB/s is `size / median`.");
-        sb.AppendLine("- Every measured operation is a whole call on `byte[]` input and output through the public `DclEnvelope` facade (plaintext random, key random, fresh salt, nonce and profile seed in every call). Nothing internal is called and `InternalsVisibleTo` is not changed.");
-        sb.AppendLine("- Key derivation is not isolated by a hook (it is internal). It is measured through the public facade as the fixed cost of a 0-byte envelope: mode 2 minus mode 1, minus one profile generation. That remainder also contains one 16-byte block and the pipeline construction, so it is an upper estimate of the derivation (K_A is derived in both modes, K_T, 8 round keys and the IV only in mode 2).");
+        sb.AppendLine("- Every measured operation is a whole call on `byte[]` input and output through the public `DclContainer` facade (plaintext random, key random, fresh salt, nonce and profile seed in every call). Nothing internal is called and `InternalsVisibleTo` is not changed.");
+        sb.AppendLine("- Key derivation is not isolated by a hook (it is internal). It is measured through the public facade as the fixed cost of a 0-byte container: mode 2 minus mode 1, minus one profile generation. That remainder also contains one 16-byte block and the pipeline construction, so it is an upper estimate of the derivation (K_A is derived in both modes, K_T, 8 round keys and the IV only in mode 2).");
         sb.AppendLine("- The CBC transform rows run a bench-local CBC loop (same chaining as `DclCbcEngine`: XOR with the chain, `pipeline.Forward`; the inverse is `pipeline.Inverse` then XOR) over the public `ExperimentalTransformationPipeline` with a freshly generated profile and random subkeys: transform only, no padding, no AEAD.");
         sb.AppendLine("- Memory: for each size, one call after a warm-up is wrapped by `GC.GetAllocatedBytesForCurrentThread` (managed bytes allocated by this thread, including the output array and the pooled scratch the first time the pool grows) and by the delta of `Process.PeakWorkingSet64`. The peak working set is monotonic over the process life and sizes run in ascending order, so a delta of 0 only means that an earlier, larger-or-equal footprint already set the peak.");
         sb.AppendLine();
@@ -275,7 +280,7 @@ internal static class Program
         sb.AppendLine($"| per profile ({pg.Reps} repetitions) | {F(pg.MedianMs, "F3")} ({F(pg.MinMs, "F3")}-{F(pg.MaxMs, "F3")}) ms |");
         sb.AppendLine();
 
-        sb.AppendLine("## 2. Fixed cost of a 0-byte envelope and key derivation estimate");
+        sb.AppendLine("## 2. Fixed cost of a 0-byte container and key derivation estimate");
         sb.AppendLine();
         sb.AppendLine("| Operation | median (min-max) ms, 51 repetitions |");
         sb.AppendLine("|---|---|");

@@ -1,0 +1,5 @@
+header parser fuzzing, 60 s, 4 threads, 0 unexpected exceptions, 0 disagreements with the predicate
+seed 2144573463: 13065216 cases; AeadId=463188, Flags=396102, GeneratorVersion=681391, KeyScheduleVersion=443823, Magic=3635963, Mode=513323, PayloadLength=1553817, Seed=172023, TooShort=1934509, TotalLength=467114, Version=1272864, ok=1531099
+seed 169967543: 13042688 cases; AeadId=462674, Flags=396183, GeneratorVersion=681637, KeyScheduleVersion=443514, Magic=3629668, Mode=511045, PayloadLength=1551078, Seed=172420, TooShort=1929389, TotalLength=465957, Version=1270969, ok=1528154
+seed 1339296872: 13163520 cases; AeadId=466520, Flags=399488, GeneratorVersion=686683, KeyScheduleVersion=448721, Magic=3660332, Mode=515631, PayloadLength=1568657, Seed=173275, TooShort=1947531, TotalLength=470274, Version=1284659, ok=1541749
+seed 188396214: 13394944 cases; AeadId=476117, Flags=407011, GeneratorVersion=698295, KeyScheduleVersion=456679, Magic=3728290, Mode=524413, PayloadLength=1593842, Seed=176010, TooShort=1981354, TotalLength=479557, Version=1305693, ok=1567683

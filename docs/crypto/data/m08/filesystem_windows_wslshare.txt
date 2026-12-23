@@ -1,0 +1,19 @@
+== Windows process on the WSL share (9p, no Windows ACLs)
+$ dcl keygen ...
+error: the file system does not enforce owner-only permissions, so the key file would be readable by others; nothing was written. Choose another location or pass --allow-unprotected
+exit 5
+$ dcl keygen ...
+warning: this file system does not restrict the key file to its owner; anyone with access to it can read the key
+key file created (32 random bytes, contents not shown)
+exit 0
+$ dcl encrypt ...
+warning: the permissions of the key file could not be checked on this file system
+encrypted 20000 bytes into 20112 bytes (mode 1, aead 1)
+exit 0
+$ dcl encrypt ...
+error: the output already exists; refusing to overwrite it
+exit 5
+$ dcl decrypt ...
+warning: the permissions of the key file could not be checked on this file system
+decrypted 20000 bytes
+exit 0

@@ -20,7 +20,7 @@ public sealed class CliBehaviourTests
     [InlineData("encrypt --key k --in i --out o --aead x")]
     [InlineData("encrypt --key k --key k2 --in i --out o")]
     [InlineData("decrypt --bogus x")]
-    [InlineData("info --in")]
+    [InlineData("inspect --in")]
     public void Usage_errors_exit_2_and_touch_nothing(string commandLine)
     {
         using var sb = new CliSandbox();
@@ -67,11 +67,11 @@ public sealed class CliBehaviourTests
         var key = sb.NewKey();
         var src = sb.P("in.txt");
         File.WriteAllText(src, "data");
-        Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", src, "--out", sb.P("e.dclx")).Code);
+        Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", src, "--out", sb.P("e.dcl")).Code);
         foreach (var (command, args) in new[]
         {
             ("encrypt", new[] { "encrypt", "--key", key, "--in", src, "--out", sb.P("victim") }),
-            ("decrypt", new[] { "decrypt", "--key", key, "--in", sb.P("e.dclx"), "--out", sb.P("victim") }),
+            ("decrypt", new[] { "decrypt", "--key", key, "--in", sb.P("e.dcl"), "--out", sb.P("victim") }),
             ("profile", new[] { "profile", "--out", sb.P("victim") }),
             ("platform", new[] { "platform", "--out", sb.P("victim") }),
         })
@@ -101,7 +101,7 @@ public sealed class CliBehaviourTests
         File.WriteAllBytes(sb.P("m.bin"), MarkedPlaintext());
         foreach (var mode in new[] { "aead", "dcl" })
         {
-            var enc = sb.P(mode + ".dclx");
+            var enc = sb.P(mode + ".dcl");
             Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("m.bin"), "--out", enc, "--mode", mode).Code);
             var before = CliSandbox.Snapshot(sb.Root);
             var d = sb.Run("decrypt", "--key", wrong, "--in", enc, "--out", sb.P("out-" + mode));
@@ -181,21 +181,22 @@ public sealed class CliBehaviourTests
         {
             var seedCode = mode == "aead" ? 3 : 4; // mode 1 requires a zero seed (format); mode 2 authenticates it (header is the AAD)
             d.Add("magic", mode, 0, 0x01, 3);
-            d.Add("version", mode, 4, 0x01, 3);
-            d.Add("mode-byte", mode, 5, 0x03, 3);
-            d.Add("aead-id-undefined", mode, 6, 0x04, 3);
-            d.Add("aead-id-swapped", mode, 6, 0x03, CliSandbox.ChaChaSupported ? 4 : 5);
-            d.Add("flags", mode, 7, 0x01, 3);
-            d.Add("generator-version", mode, 9, 0x01, 3);
-            d.Add("salt-first", mode, 10, 0x01, 4);
-            d.Add("salt-last", mode, 41, 0x80, 4);
-            d.Add("nonce-first", mode, 42, 0x01, 4);
-            d.Add("nonce-last", mode, 53, 0x80, 4);
-            d.Add("seed-first", mode, 54, 0x01, seedCode);
-            d.Add("seed-last", mode, 85, 0x80, seedCode);
-            d.Add("payload-length", mode, 89, 0x10, 3);
-            d.Add("ciphertext-first", mode, 90, 0x01, 4);
-            d.Add("ciphertext-mid", mode, 90 + 100, 0x40, 4);
+            d.Add("version", mode, 5, 0x01, 3);
+            d.Add("mode-byte", mode, 6, 0x03, 3);
+            d.Add("aead-id-undefined", mode, 7, 0x04, 3);
+            d.Add("aead-id-swapped", mode, 7, 0x03, CliSandbox.ChaChaSupported ? 4 : 5);
+            d.Add("key-schedule-version", mode, 8, 0x03, 3);
+            d.Add("flags", mode, 9, 0x01, 3);
+            d.Add("generator-version", mode, 11, 0x01, 3);
+            d.Add("salt-first", mode, 12, 0x01, 4);
+            d.Add("salt-last", mode, 43, 0x80, 4);
+            d.Add("nonce-first", mode, 44, 0x01, 4);
+            d.Add("nonce-last", mode, 55, 0x80, 4);
+            d.Add("seed-first", mode, 56, 0x01, seedCode);
+            d.Add("seed-last", mode, 87, 0x80, seedCode);
+            d.Add("payload-length", mode, 95, 0x10, 3);
+            d.Add("ciphertext-first", mode, 96, 0x01, 4);
+            d.Add("ciphertext-mid", mode, 96 + 100, 0x40, 4);
             d.Add("tag-first", mode, -16, 0x01, 4);
             d.Add("tag-last", mode, -1, 0x80, 4);
         }
@@ -212,13 +213,13 @@ public sealed class CliBehaviourTests
         var key = sb.NewKey();
         sb.Dir("orig");
         File.WriteAllBytes(sb.P("orig", "m.bin"), MarkedPlaintext());
-        var good = sb.P("orig", "good.dclx");
+        var good = sb.P("orig", "good.dcl");
         Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("orig", "m.bin"), "--out", good, "--mode", mode).Code);
         var bytes = File.ReadAllBytes(good);
         var index = offset < 0 ? bytes.Length + offset : offset;
         bytes[index] ^= (byte)mask;
         var work = sb.Dir("work");
-        File.WriteAllBytes(Path.Combine(work, "t.dclx"), bytes);
+        File.WriteAllBytes(Path.Combine(work, "t.dcl"), bytes);
 
         AssertRejected(sb, key, work, expected);
     }
@@ -226,29 +227,29 @@ public sealed class CliBehaviourTests
     [Theory]
     [InlineData("aead", 1)]
     [InlineData("dcl", 1)]
-    [InlineData("aead", 90 + 8)]
-    [InlineData("dcl", 90 + 8)]
+    [InlineData("aead", 96 + 8)]
+    [InlineData("dcl", 96 + 8)]
     public void Truncation_and_trailing_bytes_are_rejected_as_format_errors(string mode, int removeOrAdd)
     {
         using var sb = new CliSandbox();
         var key = sb.NewKey();
         sb.Dir("orig");
         File.WriteAllBytes(sb.P("orig", "m.bin"), MarkedPlaintext());
-        var good = sb.P("orig", "good.dclx");
+        var good = sb.P("orig", "good.dcl");
         Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("orig", "m.bin"), "--out", good, "--mode", mode).Code);
         var bytes = File.ReadAllBytes(good);
         var variants = new List<byte[]>
         {
             bytes[..^removeOrAdd],
             bytes.Concat(new byte[removeOrAdd]).ToArray(),
-            bytes[..89],
+            bytes[..95],
             bytes[..0],
-            bytes[..106],
+            bytes[..112],
         };
         foreach (var variant in variants)
         {
             var work = sb.Dir("work-" + variants.IndexOf(variant) + "-" + variant.Length);
-            File.WriteAllBytes(Path.Combine(work, "t.dclx"), variant);
+            File.WriteAllBytes(Path.Combine(work, "t.dcl"), variant);
             AssertRejected(sb, key, work, 3);
         }
     }
@@ -260,32 +261,32 @@ public sealed class CliBehaviourTests
         var key = sb.NewKey();
         sb.Dir("orig");
         File.WriteAllBytes(sb.P("orig", "m.bin"), MarkedPlaintext());
-        var good = sb.P("orig", "good.dclx");
+        var good = sb.P("orig", "good.dcl");
         Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("orig", "m.bin"), "--out", good, "--mode", "dcl").Code);
         var bytes = File.ReadAllBytes(good);
 
         var seedChanged = (byte[])bytes.Clone();
-        seedChanged[60] ^= 0x01;
+        seedChanged[62] ^= 0x01;
         AssertRejected(sb, key, WriteWork(sb, "seed", seedChanged), 4);
 
         var versionChanged = (byte[])bytes.Clone();
-        BinaryPrimitives.WriteUInt16BigEndian(versionChanged.AsSpan(8), 5);
+        BinaryPrimitives.WriteUInt16BigEndian(versionChanged.AsSpan(10), 5);
         AssertRejected(sb, key, WriteWork(sb, "ver", versionChanged), 3);
 
         var versionZero = (byte[])bytes.Clone();
-        BinaryPrimitives.WriteUInt16BigEndian(versionZero.AsSpan(8), 0);
+        BinaryPrimitives.WriteUInt16BigEndian(versionZero.AsSpan(10), 0);
         AssertRejected(sb, key, WriteWork(sb, "ver0", versionZero), 3);
 
         // Mode 1 relabelled as mode 2 (and the reverse) is a structural contradiction.
         var relabelled = (byte[])bytes.Clone();
-        relabelled[5] = 1;
+        relabelled[6] = 1;
         AssertRejected(sb, key, WriteWork(sb, "relabel", relabelled), 3);
     }
 
     private static string WriteWork(CliSandbox sb, string name, byte[] bytes)
     {
         var work = sb.Dir("work-" + name);
-        File.WriteAllBytes(Path.Combine(work, "t.dclx"), bytes);
+        File.WriteAllBytes(Path.Combine(work, "t.dcl"), bytes);
         return work;
     }
 
@@ -296,7 +297,7 @@ public sealed class CliBehaviourTests
     private static void AssertRejected(CliSandbox sb, string key, string work, int expected)
     {
         var started = DateTime.UtcNow.AddSeconds(-1);
-        var input = Path.Combine(work, "t.dclx");
+        var input = Path.Combine(work, "t.dcl");
         var original = sb.P("orig", "m.bin");
         Assert.True(CliSandbox.ScanForMarker(Marker.AsSpan(0, 32).ToArray(), started, [sb.Root]), "positive control: the scan must find the marker in the original plaintext file");
 
@@ -317,32 +318,29 @@ public sealed class CliBehaviourTests
 
     // --- limits ---------------------------------------------------------------------------------------------
 
-    private static byte[] Header(byte mode, uint payload, byte aead = 1)
+    private static byte[] Header(byte mode, ulong payload, byte aead = 1)
     {
-        var h = new byte[EnvelopeLimits.HeaderLength];
-        "DCLX"u8.CopyTo(h);
-        h[5] = mode;
-        h[6] = aead;
-        BinaryPrimitives.WriteUInt16BigEndian(h.AsSpan(8), mode == 2 ? (ushort)4 : (ushort)0);
-        BinaryPrimitives.WriteUInt32BigEndian(h.AsSpan(86), payload);
+        var h = new byte[ContainerLimits.HeaderLength];
+        ContainerHeader.Write(h, (DclMode)mode, (AeadAlgorithm)aead, 0);
+        BinaryPrimitives.WriteUInt64BigEndian(h.AsSpan(88), payload);
         return h;
     }
 
     [Theory]
-    [InlineData((byte)1, (uint)(64 * 1024 * 1024 + 1))]
-    [InlineData((byte)2, (uint)(64 * 1024 * 1024 + 32))]
-    [InlineData((byte)2, (uint)(64 * 1024 * 1024 + 16))]
-    [InlineData((byte)1, 0xFFFFFFFFu)]
-    [InlineData((byte)2, 0x80000000u)]
-    public void A_claimed_payload_above_the_cap_or_the_real_size_is_rejected_without_a_large_allocation(byte mode, uint claimed)
+    [InlineData((byte)1, (ulong)(64 * 1024 * 1024 + 1))]
+    [InlineData((byte)2, (ulong)(64 * 1024 * 1024 + 32))]
+    [InlineData((byte)2, (ulong)(64 * 1024 * 1024 + 16))]
+    [InlineData((byte)1, 0xFFFFFFFFFFFFFFFFul)]
+    [InlineData((byte)2, 0x80000000ul)]
+    public void A_claimed_payload_above_the_cap_or_the_real_size_is_rejected_without_a_large_allocation(byte mode, ulong claimed)
     {
         using var sb = new CliSandbox();
         var key = sb.NewKey();
-        File.WriteAllBytes(sb.P("h.dclx"), [.. Header(mode, claimed), .. new byte[40]]);
+        File.WriteAllBytes(sb.P("h.dcl"), [.. Header(mode, claimed), .. new byte[40]]);
         var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var d = sb.Run("decrypt", "--key", key, "--in", sb.P("h.dclx"), "--out", sb.P("o"));
-        var v = sb.Run("verify", "--key", key, "--in", sb.P("h.dclx"));
-        var i = sb.Run("info", "--in", sb.P("h.dclx"));
+        var d = sb.Run("decrypt", "--key", key, "--in", sb.P("h.dcl"), "--out", sb.P("o"));
+        var v = sb.Run("verify", "--key", key, "--in", sb.P("h.dcl"));
+        var i = sb.Run("inspect", "--in", sb.P("h.dcl"));
         var delta = GC.GetAllocatedBytesForCurrentThread() - allocated;
         Assert.Equal(3, d.Code);
         Assert.Equal(3, v.Code);
@@ -352,18 +350,18 @@ public sealed class CliBehaviourTests
     }
 
     [Fact]
-    public void A_file_larger_than_the_maximum_envelope_is_rejected_before_it_is_read()
+    public void A_file_larger_than_the_maximum_container_is_rejected_before_it_is_read()
     {
         using var sb = new CliSandbox();
         var key = sb.NewKey();
-        using (var f = new FileStream(sb.P("huge.dclx"), FileMode.CreateNew))
+        using (var f = new FileStream(sb.P("huge.dcl"), FileMode.CreateNew))
         {
-            f.SetLength(EnvelopeLimits.Overhead + (long)EnvelopeLimits.MaxPayloadLength + 1);
+            f.SetLength(ContainerLimits.Overhead + (long)ContainerLimits.MaxPayloadLength + 1);
         }
 
         var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var d = sb.Run("decrypt", "--key", key, "--in", sb.P("huge.dclx"), "--out", sb.P("o"));
-        var v = sb.Run("verify", "--key", key, "--in", sb.P("huge.dclx"));
+        var d = sb.Run("decrypt", "--key", key, "--in", sb.P("huge.dcl"), "--out", sb.P("o"));
+        var v = sb.Run("verify", "--key", key, "--in", sb.P("huge.dcl"));
         var delta = GC.GetAllocatedBytesForCurrentThread() - allocated;
         Assert.Equal(3, d.Code);
         Assert.Equal(3, v.Code);
@@ -382,11 +380,11 @@ public sealed class CliBehaviourTests
         }
 
         var allocated = GC.GetAllocatedBytesForCurrentThread();
-        var r = sb.Run("encrypt", "--key", key, "--in", sb.P("big.bin"), "--out", sb.P("o.dclx"));
+        var r = sb.Run("encrypt", "--key", key, "--in", sb.P("big.bin"), "--out", sb.P("o.dcl"));
         var delta = GC.GetAllocatedBytesForCurrentThread() - allocated;
         Assert.Equal(2, r.Code);
         Assert.True(delta < 8 * 1024 * 1024, $"allocated {delta} bytes");
-        Assert.False(File.Exists(sb.P("o.dclx")));
+        Assert.False(File.Exists(sb.P("o.dcl")));
         Assert.Equal(2, sb.Files(sb.Root).Length);
     }
 
@@ -399,8 +397,8 @@ public sealed class CliBehaviourTests
         var key = sb.NewKey();
         File.WriteAllText(sb.P("in.txt"), "x");
         var before = sb.Files(sb.Root);
-        Assert.Equal(5, sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("nodir", "o.dclx")).Code);
-        Assert.Equal(5, sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("in.txt", "o.dclx")).Code);
+        Assert.Equal(5, sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("nodir", "o.dcl")).Code);
+        Assert.Equal(5, sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("in.txt", "o.dcl")).Code);
         Assert.Equal(5, sb.Run("keygen", "--out", sb.P("nodir", "k")).Code);
         Assert.Equal(5, sb.Run("profile", "--out", sb.P("nodir", "p.txt")).Code);
         Assert.Equal(before, sb.Files(sb.Root));
@@ -413,7 +411,7 @@ public sealed class CliBehaviourTests
         var key = sb.NewKey();
         Assert.Equal(5, sb.Run("encrypt", "--key", key, "--in", sb.P("none"), "--out", sb.P("o")).Code);
         Assert.Equal(5, sb.Run("decrypt", "--key", key, "--in", sb.P("none"), "--out", sb.P("o")).Code);
-        Assert.Equal(5, sb.Run("info", "--in", sb.P("none")).Code);
+        Assert.Equal(5, sb.Run("inspect", "--in", sb.P("none")).Code);
         Assert.False(File.Exists(sb.P("o")));
     }
 
@@ -434,7 +432,7 @@ public sealed class CliBehaviourTests
         info.SetAccessControl(security);
         try
         {
-            var r = sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", Path.Combine(dest, "o.dclx"));
+            var r = sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", Path.Combine(dest, "o.dcl"));
             Assert.Equal(5, r.Code);
         }
         finally
@@ -453,7 +451,7 @@ public sealed class CliBehaviourTests
         using var sb = new CliSandbox();
         var key = sb.NewKey();
         File.WriteAllBytes(sb.P("m.bin"), MarkedPlaintext());
-        Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("m.bin"), "--out", sb.P("e.dclx"), "--mode", "aead").Code);
+        Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("m.bin"), "--out", sb.P("e.dcl"), "--mode", "aead").Code);
         sb.Dir("dest");
         var scrubbed = new List<byte[]>();
         var tempSeen = new List<string>();
@@ -468,7 +466,7 @@ public sealed class CliBehaviourTests
             },
             BeforeDelete = temp => scrubbed.Add(File.ReadAllBytes(temp)),
         };
-        var r1 = sb.Run(null, racing, "decrypt", "--key", key, "--in", sb.P("e.dclx"), "--out", sb.P("dest", "out.bin"));
+        var r1 = sb.Run(null, racing, "decrypt", "--key", key, "--in", sb.P("e.dcl"), "--out", sb.P("dest", "out.bin"));
         Assert.Equal(5, r1.Code);
         Assert.Equal("someone else's file", File.ReadAllText(sb.P("dest", "out.bin")));
         File.Delete(sb.P("dest", "out.bin"));
@@ -479,7 +477,7 @@ public sealed class CliBehaviourTests
             AfterTempWritten = temp => throw new IOException("simulated failure"),
             BeforeDelete = temp => scrubbed.Add(File.ReadAllBytes(temp)),
         };
-        var r2 = sb.Run(null, failing, "decrypt", "--key", key, "--in", sb.P("e.dclx"), "--out", sb.P("dest", "out.bin"));
+        var r2 = sb.Run(null, failing, "decrypt", "--key", key, "--in", sb.P("e.dcl"), "--out", sb.P("dest", "out.bin"));
         Assert.Equal(5, r2.Code);
 
         Assert.Equal(2, scrubbed.Count);
@@ -503,44 +501,44 @@ public sealed class CliBehaviourTests
         File.WriteAllText(sb.P("in.txt"), "x");
         Func<AeadAlgorithm, bool> noChaCha = a => a != AeadAlgorithm.ChaCha20Poly1305;
         var before = CliSandbox.Snapshot(sb.Root);
-        var r = sb.Run(noChaCha, null, "encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("o.dclx"), "--aead", "chacha");
+        var r = sb.Run(noChaCha, null, "encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("o.dcl"), "--aead", "chacha");
         Assert.Equal(5, r.Code);
         Assert.Equal(before, CliSandbox.Snapshot(sb.Root));
         // The default algorithm still works under the same probe: nothing silently switched.
-        Assert.Equal(0, sb.Run(noChaCha, null, "encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("a.dclx")).Code);
-        Assert.Contains("aead: 1", sb.Run("info", "--in", sb.P("a.dclx")).Out, StringComparison.Ordinal);
+        Assert.Equal(0, sb.Run(noChaCha, null, "encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("a.dcl")).Code);
+        Assert.Contains("aead: 1", sb.Run("inspect", "--in", sb.P("a.dcl")).Out, StringComparison.Ordinal);
 
         Func<AeadAlgorithm, bool> noAes = a => a != AeadAlgorithm.Aes256Gcm;
-        var d = sb.Run(noAes, null, "decrypt", "--key", key, "--in", sb.P("a.dclx"), "--out", sb.P("p"));
+        var d = sb.Run(noAes, null, "decrypt", "--key", key, "--in", sb.P("a.dcl"), "--out", sb.P("p"));
         Assert.Equal(5, d.Code);
-        Assert.Equal(5, sb.Run(noAes, null, "verify", "--key", key, "--in", sb.P("a.dclx")).Code);
+        Assert.Equal(5, sb.Run(noAes, null, "verify", "--key", key, "--in", sb.P("a.dcl")).Code);
         Assert.False(File.Exists(sb.P("p")));
     }
 
     [Fact]
     public void The_library_itself_refuses_an_unsupported_algorithm_without_fallback()
     {
-        var context = new EnvelopeContext { IsSupported = a => a != AeadAlgorithm.ChaCha20Poly1305 };
+        var context = new ContainerContext { IsSupported = a => a != AeadAlgorithm.ChaCha20Poly1305 };
         var key = new byte[32];
-        Assert.Throws<PlatformNotSupportedException>(() => EnvelopeCore.Encrypt(context, key, new byte[16], new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.ChaCha20Poly1305), null, TestContext.Current.CancellationToken));
+        Assert.Throws<PlatformNotSupportedException>(() => ContainerCore.Encrypt(context, key, new byte[16], new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.ChaCha20Poly1305), null, TestContext.Current.CancellationToken));
         Assert.SkipUnless(CliSandbox.ChaChaSupported, "ChaCha20-Poly1305 is not supported on this platform; the decrypt half is not exercised.");
-        var envelope = DclEnvelope.Encrypt(key, new byte[16], new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.ChaCha20Poly1305), TestContext.Current.CancellationToken);
-        Assert.Throws<PlatformNotSupportedException>(() => EnvelopeCore.Decrypt(context, key, envelope, DecryptionPolicy.Default, TestContext.Current.CancellationToken));
+        var container = DclContainer.Encrypt(key, new byte[16], new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.ChaCha20Poly1305), TestContext.Current.CancellationToken);
+        Assert.Throws<PlatformNotSupportedException>(() => ContainerCore.Decrypt(context, key, container, DecryptionPolicy.Default, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Info_reads_the_header_only_and_never_opens_a_key()
+    public void Inspect_without_a_key_reads_the_header_only_and_never_opens_a_key()
     {
         using var sb = new CliSandbox();
         var key = sb.NewKey();
         File.WriteAllText(sb.P("in.txt"), "hello");
-        Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("e.dclx"), "--mode", "aead").Code);
+        Assert.Equal(0, sb.Run("encrypt", "--key", key, "--in", sb.P("in.txt"), "--out", sb.P("e.dcl"), "--mode", "aead").Code);
         File.Delete(key);
-        var r = sb.Run("info", "--in", sb.P("e.dclx"));
+        var r = sb.Run("inspect", "--in", sb.P("e.dcl"));
         Assert.Equal(0, r.Code);
         Assert.Contains("payload_length: 5", r.Out, StringComparison.Ordinal);
-        Assert.Contains("file_length: 111", r.Out, StringComparison.Ordinal);
-        Assert.Equal(3, sb.Run("info", "--in", sb.P("in.txt")).Code);
+        Assert.Contains("file_length: 117", r.Out, StringComparison.Ordinal);
+        Assert.Equal(3, sb.Run("inspect", "--in", sb.P("in.txt")).Code);
     }
 
     [Fact]

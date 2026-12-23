@@ -5,12 +5,15 @@ namespace DCL.Cli;
 /// <summary>
 /// Validation of user-supplied file paths. Output paths must name a plain new file: no NTFS alternate data stream (a colon), no device
 /// namespace (<c>\\.\</c>, <c>\\?\</c>), no reserved device name (CON, NUL, COM1, ...), no characters that are invalid in a file name and no component that
-/// the operating system would silently rewrite (trailing space or dot). Every violation is a usage error (exit 2) raised before anything is touched.
+/// the operating system would silently rewrite (trailing space or dot). For the file name itself the Windows rules apply on every platform, so an output can always be
+/// copied to a Windows system; the directories above it exist already and are judged by the rules of the running system only. Every violation is a usage error (exit 2) raised before anything is touched.
 /// </summary>
 internal static class PathGuard
 {
     /// <summary>The longest file name component accepted (NTFS: 255 UTF-16 units; elsewhere 255 UTF-8 bytes).</summary>
     public const int MaxNameLength = 255;
+
+    private static readonly System.Buffers.SearchValues<char> InvalidNameChars = System.Buffers.SearchValues.Create("\"<>|*?\\/");
 
     private static readonly string[] ReservedBase = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$", "CLOCK$"];
 
@@ -44,9 +47,11 @@ internal static class PathGuard
             throw new CliException(CliApp.Usage, "the output path does not name a file");
         }
 
-        foreach (var component in rest.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+        var components = rest.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        for (var i = 0; i < components.Length; i++)
         {
-            if (component.Length == 0)
+            var component = components[i];
+            if (component.Length == 0 || (i < components.Length - 1 && !OperatingSystem.IsWindows()))
             {
                 continue;
             }
@@ -56,7 +61,7 @@ internal static class PathGuard
                 throw new CliException(CliApp.Usage, "the output path contains ':' (an NTFS alternate data stream or drive syntax is not accepted)");
             }
 
-            if (component.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            if (component.AsSpan().ContainsAny(InvalidNameChars) || component.Any(char.IsControl))
             {
                 throw new CliException(CliApp.Usage, "the output path contains a character that is not valid in a file name");
             }

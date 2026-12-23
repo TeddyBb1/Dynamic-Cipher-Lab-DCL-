@@ -105,6 +105,11 @@ internal sealed class CliSandbox : IDisposable
 
             try
             {
+                if (new FileInfo(file).Length == 0)
+                {
+                    continue; // nothing to find; on Unix this also skips named pipes (stale .NET debugger pipes in /tmp), whose open would block forever
+                }
+
                 using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 var data = new byte[stream.Length];
                 stream.ReadExactly(data);

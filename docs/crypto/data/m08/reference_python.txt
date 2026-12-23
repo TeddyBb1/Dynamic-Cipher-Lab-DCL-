@@ -1,0 +1,6 @@
+selftest ok: 28 valid, 82 invalid vectors, 1928 single-bit changes refused
+check ok: identical
+
+OK
+
+mutants: 25 total, 25 differ from frozen vectors, survivors: []

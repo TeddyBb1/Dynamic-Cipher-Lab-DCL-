@@ -271,7 +271,7 @@ Both domain exceptions derive from `DclCryptographyException`. Messages contain 
 
 | Id | Severity | Finding | Resolution |
 | :--- | :--- | :--- | :--- |
-| AR-1 | major | The README describes reconstruction from seed parameters; ADR-003 embeds the explicit profile. | The container specification (M08) follows ADR-003. Align the README wording when the container is specified. |
+| AR-1 | major | The README describes reconstruction from seed parameters; ADR-003 embeds the explicit profile. | M08: the container stores the seed and the generator version, as the README describes (ADR-039); ADR-003 stays valid for the DCLP encoding of a profile outside the container. |
 | AR-2 | minor | The README places cryptography in `DCL.Infrastructure`. | ADR-001: separate project; Infrastructure only hosts adapters. |
 | AR-3 | minor | `IReversibleTransformation` has no production implementation in M01. | Accepted: the contract precedes M02; the harness is self-tested with test doubles. |
 | AR-4 | minor | Table-based substitution is not constant-time. | Accepted non-goal for a research prototype; recorded in SECURITY_MODEL.md. |

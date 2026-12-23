@@ -26,4 +26,8 @@
     <ProjectReference Include="..\..\src\DCL.Cli\DCL.Cli.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\crypto\vectors\dcl_container_v1_vectors.json" LogicalName="dcl_container_v1_vectors.json" />
+  </ItemGroup>
+
 </Project>

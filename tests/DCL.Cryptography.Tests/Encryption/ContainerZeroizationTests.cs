@@ -4,12 +4,12 @@ using static DCL.Cryptography.Tests.Encryption.EncryptionTestSupport;
 
 namespace DCL.Cryptography.Tests.Encryption;
 
-/// <summary>Zeroization of the scratch buffers (pooled arrays) on success and failure, observed through the internal <see cref="EnvelopeContext.ScratchObserver"/> seam.</summary>
-public sealed class EnvelopeZeroizationTests
+/// <summary>Zeroization of the scratch buffers (pooled arrays) on success and failure, observed through the internal <see cref="ContainerContext.ScratchObserver"/> seam.</summary>
+public sealed class ContainerZeroizationTests
 {
     private static readonly byte[] Mk = MasterKey;
 
-    private static EnvelopeContext Observe(List<byte[]> buffers) => new() { ScratchObserver = buffers.Add };
+    private static ContainerContext Observe(List<byte[]> buffers) => new() { ScratchObserver = buffers.Add };
 
     private static void AssertAllZero(List<byte[]> buffers)
     {
@@ -25,14 +25,14 @@ public sealed class EnvelopeZeroizationTests
     [InlineData(DclMode.DclInsideAead)]
     public void Scratch_buffers_are_zero_after_a_successful_decrypt_and_verify(DclMode mode)
     {
-        var envelope = DclEnvelope.Encrypt(Mk, Random(300), new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm));
+        var container = DclContainer.Encrypt(Mk, Random(300), new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm));
         var buffers = new List<byte[]>();
-        Assert.Equal(300, EnvelopeCore.Decrypt(Observe(buffers), Mk, envelope, DecryptionPolicy.Default, CancellationToken.None).Length);
+        Assert.Equal(300, ContainerCore.Decrypt(Observe(buffers), Mk, container, DecryptionPolicy.Default, CancellationToken.None).Length);
         Assert.Equal(2, buffers.Count);
         AssertAllZero(buffers);
 
         buffers.Clear();
-        Assert.True(EnvelopeCore.Verify(Observe(buffers), Mk, envelope, DecryptionPolicy.Default));
+        Assert.True(ContainerCore.Verify(Observe(buffers), Mk, container, DecryptionPolicy.Default));
         Assert.Single(buffers);
         AssertAllZero(buffers);
     }
@@ -43,43 +43,43 @@ public sealed class EnvelopeZeroizationTests
     public void The_AEAD_output_buffer_is_zero_after_a_tag_failure(AeadAlgorithm aead)
     {
         SkipUnlessSupported(aead);
-        var envelope = DclEnvelope.Encrypt(Mk, Random(300), new EncryptionOptions(DclMode.DclInsideAead, aead));
+        var container = DclContainer.Encrypt(Mk, Random(300), new EncryptionOptions(DclMode.DclInsideAead, aead));
         var buffers = new List<byte[]>();
-        Assert.Throws<DecryptionFailedException>(() => EnvelopeCore.Decrypt(Observe(buffers), Mk, Flip(envelope, 100, 1), DecryptionPolicy.Default, CancellationToken.None));
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(Observe(buffers), Mk, Flip(container, 100, 1), DecryptionPolicy.Default, CancellationToken.None));
         AssertAllZero(buffers);
 
         buffers.Clear();
-        Assert.False(EnvelopeCore.Verify(Observe(buffers), Mk, Flip(envelope, envelope.Length - 1, 1), DecryptionPolicy.Default));
+        Assert.False(ContainerCore.Verify(Observe(buffers), Mk, Flip(container, container.Length - 1, 1), DecryptionPolicy.Default));
         AssertAllZero(buffers);
     }
 
     [Fact]
     public void The_authenticated_payload_and_work_buffers_are_zero_after_a_post_authentication_padding_failure()
     {
-        var faulty = EnvelopeCore.Encrypt(new EnvelopeContext { Layer = IdentityInnerLayer.Instance }, Mk, Enumerable.Repeat((byte)0x77, 32).ToArray(), EncryptionOptions.Default, null, CancellationToken.None);
+        var faulty = ContainerCore.Encrypt(new ContainerContext { Layer = IdentityInnerLayer.Instance, FixedSalt = new byte[32], FixedNonce = new byte[12] }, Mk, Enumerable.Repeat((byte)0x77, 32).ToArray(), Dcl2, null, CancellationToken.None);
         var buffers = new List<byte[]>();
-        Assert.Throws<DecryptionFailedException>(() => EnvelopeCore.Decrypt(Observe(buffers), Mk, faulty, DecryptionPolicy.Default, CancellationToken.None));
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(Observe(buffers), Mk, faulty, DecryptionPolicy.Default, CancellationToken.None));
         AssertAllZero(buffers);
     }
 
     [Fact]
     public void Scratch_buffers_are_zero_after_a_cancelled_decrypt_and_after_encrypt_success_and_failure()
     {
-        var envelope = DclEnvelope.Encrypt(Mk, Random(64), EncryptionOptions.Default);
+        var container = DclContainer.Encrypt(Mk, Random(64), Dcl2);
         var buffers = new List<byte[]>();
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        Assert.Throws<OperationCanceledException>(() => EnvelopeCore.Decrypt(Observe(buffers), Mk, envelope, DecryptionPolicy.Default, cts.Token));
+        Assert.Throws<OperationCanceledException>(() => ContainerCore.Decrypt(Observe(buffers), Mk, container, DecryptionPolicy.Default, cts.Token));
         Assert.Empty(buffers); // cancelled before any buffer was rented
 
         buffers.Clear();
-        var seen = EnvelopeCore.Encrypt(Observe(buffers), Mk, Random(300), EncryptionOptions.Default, null, CancellationToken.None);
+        var seen = ContainerCore.Encrypt(Observe(buffers), Mk, Random(300), Dcl2, null, CancellationToken.None);
         Assert.NotEmpty(seen);
         AssertAllZero(buffers); // the payload (padded plaintext) buffer
 
         buffers.Clear();
-        var throwing = new EnvelopeContext { ScratchObserver = buffers.Add, Layer = new PlaintextWritingFailingLayer() };
-        Assert.Throws<InvalidOperationException>(() => EnvelopeCore.Encrypt(throwing, Mk, Random(300), EncryptionOptions.Default, null, CancellationToken.None));
+        var throwing = new ContainerContext { ScratchObserver = buffers.Add, Layer = new PlaintextWritingFailingLayer() };
+        Assert.Throws<InvalidOperationException>(() => ContainerCore.Encrypt(throwing, Mk, Random(300), Dcl2, null, CancellationToken.None));
         AssertAllZero(buffers);
     }
 
@@ -100,9 +100,9 @@ public sealed class EnvelopeZeroizationTests
     public void The_returned_plaintext_is_a_separate_exact_size_array_owned_by_the_caller()
     {
         var pt = Random(50);
-        var envelope = DclEnvelope.Encrypt(Mk, pt, EncryptionOptions.Default);
-        var a = DclEnvelope.Decrypt(Mk, envelope);
-        var b = DclEnvelope.Decrypt(Mk, envelope);
+        var container = DclContainer.Encrypt(Mk, pt, Dcl2);
+        var a = DclContainer.Decrypt(Mk, container);
+        var b = DclContainer.Decrypt(Mk, container);
         Assert.Equal(50, a.Length);
         Assert.NotSame(a, b);
         Array.Clear(a);
@@ -113,11 +113,11 @@ public sealed class EnvelopeZeroizationTests
     public void The_master_key_argument_is_not_modified_and_no_public_type_holds_a_byte_array_field()
     {
         var key = (byte[])Mk.Clone();
-        var envelope = DclEnvelope.Encrypt(key, Random(20));
-        _ = DclEnvelope.Decrypt(key, envelope);
+        var container = DclContainer.Encrypt(key, Random(20), Dcl2);
+        _ = DclContainer.Decrypt(key, container);
         Assert.Equal(Mk, key);
 
-        foreach (var type in typeof(DclEnvelope).Assembly.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Encryption"))
+        foreach (var type in typeof(DclContainer).Assembly.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Encryption"))
         {
             var fields = type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
             Assert.DoesNotContain(fields, f => f.FieldType == typeof(byte[]));
@@ -130,7 +130,7 @@ public sealed class EnvelopeZeroizationTests
     {
         public List<(string Point, bool AllZero, int Length)> Seen { get; } = [];
 
-        public EnvelopeContext Context(IInnerLayer? layer = null, List<byte[]>? scratch = null) => new()
+        public ContainerContext Context(IInnerLayer? layer = null, List<byte[]>? scratch = null) => new()
         {
             Layer = layer,
             ScratchObserver = scratch is null ? null : scratch.Add,
@@ -153,14 +153,14 @@ public sealed class EnvelopeZeroizationTests
     public void Release_points_see_explicitly_zeroed_buffers_on_decrypt_verify_and_encrypt(DclMode mode)
     {
         var points = new Points();
-        var envelope = EnvelopeCore.Encrypt(points.Context(), Mk, Random(300), new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
+        var container = ContainerCore.Encrypt(points.Context(), Mk, Random(300), new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
         points.AssertZeroAt("Encrypt.Release.payload");
 
-        Assert.Equal(300, EnvelopeCore.Decrypt(points.Context(), Mk, envelope, DecryptionPolicy.Default, CancellationToken.None).Length);
+        Assert.Equal(300, ContainerCore.Decrypt(points.Context(), Mk, container, DecryptionPolicy.Default, CancellationToken.None).Length);
         points.AssertZeroAt("Decrypt.Release.payload");
         points.AssertZeroAt("Decrypt.Release.work");
 
-        Assert.True(EnvelopeCore.Verify(points.Context(), Mk, envelope, DecryptionPolicy.Default));
+        Assert.True(ContainerCore.Verify(points.Context(), Mk, container, DecryptionPolicy.Default));
         points.AssertZeroAt("Verify.Release.scratch");
     }
 
@@ -170,17 +170,17 @@ public sealed class EnvelopeZeroizationTests
     public void A_tag_failure_zeroes_the_payload_at_the_failure_point_and_never_rents_the_work_buffer(AeadAlgorithm aead)
     {
         SkipUnlessSupported(aead);
-        var envelope = DclEnvelope.Encrypt(Mk, Random(300), new EncryptionOptions(DclMode.DclInsideAead, aead));
+        var container = DclContainer.Encrypt(Mk, Random(300), new EncryptionOptions(DclMode.DclInsideAead, aead));
         var points = new Points();
         var scratch = new List<byte[]>();
-        Assert.Throws<DecryptionFailedException>(() => EnvelopeCore.Decrypt(points.Context(scratch: scratch), Mk, Flip(envelope, 100, 1), DecryptionPolicy.Default, CancellationToken.None));
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(points.Context(scratch: scratch), Mk, Flip(container, 100, 1), DecryptionPolicy.Default, CancellationToken.None));
         points.AssertZeroAt("Auth.Failure");
         points.AssertZeroAt("Decrypt.Release.payload");
         Assert.Empty(points.At("Decrypt.Release.work")); // m2: the work buffer is acquired only after authentication succeeded
         Assert.Single(scratch);
 
         points.Seen.Clear();
-        Assert.False(EnvelopeCore.Verify(points.Context(), Mk, Flip(envelope, envelope.Length - 1, 1), DecryptionPolicy.Default));
+        Assert.False(ContainerCore.Verify(points.Context(), Mk, Flip(container, container.Length - 1, 1), DecryptionPolicy.Default));
         points.AssertZeroAt("Auth.Failure");
         points.AssertZeroAt("Verify.Release.scratch");
     }
@@ -188,11 +188,11 @@ public sealed class EnvelopeZeroizationTests
     [Fact]
     public void A_padding_failure_after_authentication_zeroes_the_work_buffer_at_the_failure_points()
     {
-        var faulty = EnvelopeCore.Encrypt(new EnvelopeContext { Layer = IdentityInnerLayer.Instance }, Mk, Enumerable.Repeat((byte)0x77, 32).ToArray(), EncryptionOptions.Default, null, CancellationToken.None);
+        var faulty = ContainerCore.Encrypt(new ContainerContext { Layer = IdentityInnerLayer.Instance, FixedSalt = new byte[32], FixedNonce = new byte[12] }, Mk, Enumerable.Repeat((byte)0x77, 32).ToArray(), Dcl2, null, CancellationToken.None);
         var points = new Points();
-        Assert.Throws<DecryptionFailedException>(() => EnvelopeCore.Decrypt(points.Context(), Mk, faulty, DecryptionPolicy.Default, CancellationToken.None));
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(points.Context(), Mk, faulty, DecryptionPolicy.Default, CancellationToken.None));
         points.AssertZeroAt("Layer.PaddingFailure"); // inside the layer, right after its own ZeroMemory
-        points.AssertZeroAt("Decrypt.Failure.work"); // in the envelope core, before the finally block
+        points.AssertZeroAt("Decrypt.Failure.work"); // in the container core, before the finally block
         points.AssertZeroAt("Decrypt.Release.payload");
         points.AssertZeroAt("Decrypt.Release.work");
     }
@@ -201,7 +201,7 @@ public sealed class EnvelopeZeroizationTests
     public void An_encrypt_failure_zeroes_the_payload_buffer_before_it_is_returned()
     {
         var points = new Points();
-        Assert.Throws<InvalidOperationException>(() => EnvelopeCore.Encrypt(points.Context(new PlaintextWritingFailingLayer()), Mk, Random(300), EncryptionOptions.Default, null, CancellationToken.None));
+        Assert.Throws<InvalidOperationException>(() => ContainerCore.Encrypt(points.Context(new PlaintextWritingFailingLayer()), Mk, Random(300), Dcl2, null, CancellationToken.None));
         points.AssertZeroAt("Encrypt.Release.payload");
     }
 
@@ -209,16 +209,16 @@ public sealed class EnvelopeZeroizationTests
     public void Buffers_above_the_pooled_limit_are_exact_size_zeroed_and_the_work_buffer_is_rented_only_after_authentication()
     {
         // 16 MiB + 16 bytes in mode 1 (cheap): above the pooled limit, so exact-size arrays are used (m2).
-        var length = EnvelopeCore.PooledLimit + 16;
+        var length = ContainerCore.PooledLimit + 16;
         var plaintext = Random(length);
         var points = new Points();
         var scratch = new List<byte[]>();
-        var envelope = EnvelopeCore.Encrypt(points.Context(scratch: scratch), Mk, plaintext, new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
+        var container = ContainerCore.Encrypt(points.Context(scratch: scratch), Mk, plaintext, new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
         Assert.Equal(length, Assert.Single(scratch).Length); // exact size, not rounded up to a power of two
         points.AssertZeroAt("Encrypt.Release.payload");
 
         scratch.Clear();
-        var back = EnvelopeCore.Decrypt(points.Context(scratch: scratch), Mk, envelope, DecryptionPolicy.Default, CancellationToken.None);
+        var back = ContainerCore.Decrypt(points.Context(scratch: scratch), Mk, container, DecryptionPolicy.Default, CancellationToken.None);
         Assert.True(plaintext.AsSpan().SequenceEqual(back));
         Assert.Equal(2, scratch.Count);
         Assert.All(scratch, s => Assert.Equal(length, s.Length));
@@ -227,7 +227,7 @@ public sealed class EnvelopeZeroizationTests
         Assert.All(scratch, s => Assert.All(s, b => Assert.Equal(0, b))); // exact arrays are not pooled, so this is the explicit zeroing and nothing else
 
         scratch.Clear();
-        Assert.Throws<DecryptionFailedException>(() => EnvelopeCore.Decrypt(points.Context(scratch: scratch), Mk, Flip(envelope, 200, 1), DecryptionPolicy.Default, CancellationToken.None));
+        Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(points.Context(scratch: scratch), Mk, Flip(container, 200, 1), DecryptionPolicy.Default, CancellationToken.None));
         Assert.Single(scratch);
     }
 
@@ -235,10 +235,10 @@ public sealed class EnvelopeZeroizationTests
     public void Peak_allocation_of_a_large_decrypt_stays_within_the_documented_bound()
     {
         // m2: two exact-size scratch buffers plus the result: 3 x payload of fresh allocation, never the power-of-two rounding (128 MiB for 64 MiB + 16).
-        var length = EnvelopeCore.PooledLimit + 16;
-        var envelope = EnvelopeCore.Encrypt(EnvelopeContext.Production, Mk, new byte[length], new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
+        var length = ContainerCore.PooledLimit + 16;
+        var container = ContainerCore.Encrypt(ContainerContext.Production, Mk, new byte[length], new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        _ = EnvelopeCore.Decrypt(EnvelopeContext.Production, Mk, envelope, DecryptionPolicy.Default, CancellationToken.None);
+        _ = ContainerCore.Decrypt(ContainerContext.Production, Mk, container, DecryptionPolicy.Default, CancellationToken.None);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.InRange(allocated, 3L * length, (3L * length) + (1024 * 1024));
     }

@@ -1,0 +1,8 @@
+  Discovering: DCL.Cryptography.Tests
+  Discovered:  DCL.Cryptography.Tests
+  Starting:    DCL.Cryptography.Tests
+    DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Differential_corpus_of_the_Python_reference_gives_identical_reasons [STARTING]
+    DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Differential_corpus_of_the_Python_reference_gives_identical_reasons [FINISHED] Time: 0.765s
+  Finished:    DCL.Cryptography.Tests (ID = 'a86db026dd5db5ac0a3fe6f686fc774d7c3914205418ab169e81bf94a71e66fc')
+=== TEST EXECUTION SUMMARY ===
+   DCL.Cryptography.Tests  Total: 1, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0.943s

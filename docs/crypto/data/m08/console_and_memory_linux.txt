@@ -1,0 +1,9 @@
+== console on /dev/full (Linux)
+keygen exit 0
+encrypt exit 0
+decrypt exit 0
+identical
+== heap limit 80 MiB, 60 MB input
+error: not enough memory
+exit 5
+c k p q z 

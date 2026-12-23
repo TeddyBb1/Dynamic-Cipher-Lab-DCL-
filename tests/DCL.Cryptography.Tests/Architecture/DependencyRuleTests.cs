@@ -150,11 +150,11 @@ public sealed class DependencyRuleTests
     {
         var names = Library.GetExportedTypes().Where(t => t.Namespace == "DCL.Cryptography.Encryption").Select(t => t.Name).Order().ToArray();
         Assert.Equal(
-            new[] { "AeadAlgorithm", "DclEnvelope", "DclMode", "DecryptionFailedException", "DecryptionPolicy", "EncryptionOptions", "EnvelopeFormatException", "EnvelopeFormatReason", "EnvelopeLimits" }.Order().ToArray(),
+            new[] { "AeadAlgorithm", "DclContainer", "DclMode", "DecryptionFailedException", "DecryptionPolicy", "EncryptionOptions", "ContainerFormatException", "ContainerFormatReason", "ContainerInfo", "ContainerLimits" }.Order().ToArray(),
             names);
         Assert.DoesNotContain(Library.GetExportedTypes(), t => t.Namespace == "DCL.Cryptography.KeyManagement");
         Assert.False(Library.GetType("DCL.Cryptography.KeyManagement.DclKeySchedule")!.IsPublic);
-        foreach (var internalName in new[] { "DclCbcEngine", "IInnerLayer", "IdentityInnerLayer", "DclInnerLayer", "AeadCipher", "EnvelopeCore", "EnvelopeContext", "EnvelopeHeader" })
+        foreach (var internalName in new[] { "DclCbcEngine", "IInnerLayer", "IdentityInnerLayer", "DclInnerLayer", "AeadCipher", "ContainerCore", "ContainerContext", "ContainerHeader" })
         {
             Assert.False(Library.GetType("DCL.Cryptography.Encryption." + internalName)!.IsPublic, internalName);
         }

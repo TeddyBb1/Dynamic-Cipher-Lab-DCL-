@@ -8,10 +8,10 @@ namespace DCL.Cryptography.Tests.Encryption;
 /// M07 security review F1 (double fetch): the header is read once into a private snapshot; salt and seed given to the inner layer after the tag
 /// verified must be the authenticated bytes even if the caller's memory changes after <c>AeadCipher.Open</c> returned.
 /// </summary>
-public sealed class EnvelopeDoubleFetchTests
+public sealed class ContainerDoubleFetchTests
 {
-    /// <summary>Changes the caller's envelope bytes (salt and seed) at the first inner step, records what it received, then runs the real DCL layer.</summary>
-    private sealed class MutatingLayer(byte[] callerEnvelope) : IInnerLayer
+    /// <summary>Changes the caller's container bytes (salt and seed) at the first inner step, records what it received, then runs the real DCL layer.</summary>
+    private sealed class MutatingLayer(byte[] callerContainer) : IInnerLayer
     {
         private readonly DclInnerLayer _real = new(null, null, null);
 
@@ -26,9 +26,9 @@ public sealed class EnvelopeDoubleFetchTests
 
         public int Decrypt(ReadOnlySpan<byte> masterKey, ReadOnlySpan<byte> salt, ReadOnlySpan<byte> seed, ReadOnlySpan<byte> payload, Span<byte> plaintext, CancellationToken cancellationToken)
         {
-            for (var i = EnvelopeHeader.SaltOffset; i < EnvelopeHeader.SeedOffset + EnvelopeHeader.SeedLength; i++)
+            for (var i = ContainerHeader.SaltOffset; i < ContainerHeader.SeedOffset + ContainerHeader.SeedLength; i++)
             {
-                callerEnvelope[i] ^= 0x5A; // salt, nonce and seed of the caller's buffer change after authentication
+                callerContainer[i] ^= 0x5A; // salt, nonce and seed of the caller's buffer change after authentication
             }
 
             ReceivedSalt = salt.ToArray();
@@ -44,16 +44,16 @@ public sealed class EnvelopeDoubleFetchTests
     {
         SkipUnlessSupported(aead);
         var plaintext = Rule(100);
-        var envelope = DclEnvelope.Encrypt(MasterKey, plaintext, new EncryptionOptions(DclMode.DclInsideAead, aead));
-        var authenticSalt = envelope.AsSpan(EnvelopeHeader.SaltOffset, EnvelopeHeader.SaltLength).ToArray();
-        var authenticSeed = envelope.AsSpan(EnvelopeHeader.SeedOffset, EnvelopeHeader.SeedLength).ToArray();
-        var layer = new MutatingLayer(envelope);
+        var container = DclContainer.Encrypt(MasterKey, plaintext, new EncryptionOptions(DclMode.DclInsideAead, aead));
+        var authenticSalt = container.AsSpan(ContainerHeader.SaltOffset, ContainerHeader.SaltLength).ToArray();
+        var authenticSeed = container.AsSpan(ContainerHeader.SeedOffset, ContainerHeader.SeedLength).ToArray();
+        var layer = new MutatingLayer(container);
 
-        var result = EnvelopeCore.Decrypt(new EnvelopeContext { Layer = layer }, MasterKey, envelope, DecryptionPolicy.Default, CancellationToken.None);
+        var result = ContainerCore.Decrypt(new ContainerContext { Layer = layer }, MasterKey, container, DecryptionPolicy.Default, CancellationToken.None);
 
         Assert.Equal(authenticSalt, layer.ReceivedSalt);
         Assert.Equal(authenticSeed, layer.ReceivedSeed);
         Assert.Equal(plaintext, result);
-        Assert.NotEqual(authenticSeed, envelope.AsSpan(EnvelopeHeader.SeedOffset, EnvelopeHeader.SeedLength).ToArray()); // the caller buffer really changed
+        Assert.NotEqual(authenticSeed, container.AsSpan(ContainerHeader.SeedOffset, ContainerHeader.SeedLength).ToArray()); // the caller buffer really changed
     }
 }

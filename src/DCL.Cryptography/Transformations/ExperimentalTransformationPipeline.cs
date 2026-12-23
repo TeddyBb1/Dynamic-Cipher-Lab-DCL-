@@ -137,6 +137,9 @@ public sealed class ExperimentalTransformationPipeline : IReversibleTransformati
         }
     }
 
+    /// <summary>Gets whether every subkey copy is all zero (internal check after <see cref="Dispose"/>; no subkey byte is returned).</summary>
+    internal bool SubkeysCleared => Array.TrueForAll(_keyed, k => k.IsCleared);
+
     /// <summary>Returns the step counts only.</summary>
     public override string ToString() => $"ExperimentalTransformationPipeline({StepCount} steps)";
 }

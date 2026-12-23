@@ -1,16 +1,16 @@
 namespace DCL.Cryptography.Encryption;
 
-/// <summary>Options of <see cref="DclEnvelope.Encrypt"/>. Immutable; holds no secret.</summary>
+/// <summary>Options of <see cref="DclContainer.Encrypt"/>. Immutable; holds no secret.</summary>
 public sealed class EncryptionOptions
 {
-    /// <summary>Gets the default options: <see cref="DclMode.DclInsideAead"/> with <see cref="AeadAlgorithm.Aes256Gcm"/>.</summary>
+    /// <summary>Gets the default options: <see cref="DclMode.AeadOnly"/> (standard AEAD only, the recommended mode) with <see cref="AeadAlgorithm.Aes256Gcm"/>.</summary>
     public static EncryptionOptions Default { get; } = new();
 
     /// <summary>Initializes the options.</summary>
-    /// <param name="mode">The envelope mode.</param>
+    /// <param name="mode">The container mode.</param>
     /// <param name="algorithm">The AEAD algorithm.</param>
     /// <exception cref="ArgumentOutOfRangeException">A value is not a defined enum member.</exception>
-    public EncryptionOptions(DclMode mode = DclMode.DclInsideAead, AeadAlgorithm algorithm = AeadAlgorithm.Aes256Gcm)
+    public EncryptionOptions(DclMode mode = DclMode.AeadOnly, AeadAlgorithm algorithm = AeadAlgorithm.Aes256Gcm)
     {
         if (!Enum.IsDefined(mode))
         {
@@ -26,7 +26,7 @@ public sealed class EncryptionOptions
         Algorithm = algorithm;
     }
 
-    /// <summary>Gets the envelope mode.</summary>
+    /// <summary>Gets the container mode.</summary>
     public DclMode Mode { get; }
 
     /// <summary>Gets the AEAD algorithm.</summary>

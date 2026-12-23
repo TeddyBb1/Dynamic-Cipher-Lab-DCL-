@@ -109,8 +109,8 @@ public sealed class AeadWrapperTests
 
         // Branch 1: the probe says "unsupported" (injected, so it is exercised on every platform): explicit failure, no fallback, nothing derived or written.
         var log = new List<string>();
-        var unsupported = new EnvelopeContext { IsSupported = _ => false, Trace = log.Add };
-        Assert.Throws<PlatformNotSupportedException>(() => EnvelopeCore.Encrypt(unsupported, key, new byte[8], new EncryptionOptions(DclMode.AeadOnly, algorithm), null, CancellationToken.None));
+        var unsupported = new ContainerContext { IsSupported = _ => false, Trace = log.Add };
+        Assert.Throws<PlatformNotSupportedException>(() => ContainerCore.Encrypt(unsupported, key, new byte[8], new EncryptionOptions(DclMode.AeadOnly, algorithm), null, CancellationToken.None));
         Assert.Empty(log);
 
         // Branch 2: the probe says "supported" and the platform really does: the primitive works. If the platform does not, the primitive itself refuses explicitly.

@@ -10,7 +10,7 @@ internal static class PlatformReport
     public static string Build()
     {
         var sb = new StringBuilder();
-        sb.AppendLine("DCL M07 platform support (measured by the running process, not assumed)");
+        sb.AppendLine("DCL platform support (measured by the running process, not assumed)");
         sb.AppendLine($"os_description: {RuntimeInformation.OSDescription}");
         sb.AppendLine($"os_architecture: {RuntimeInformation.OSArchitecture}");
         sb.AppendLine($"process_architecture: {RuntimeInformation.ProcessArchitecture}");

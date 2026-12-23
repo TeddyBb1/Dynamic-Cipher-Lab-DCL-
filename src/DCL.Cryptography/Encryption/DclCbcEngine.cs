@@ -19,7 +19,7 @@ internal static class DclCbcEngine
     /// <summary>The padded length for a plaintext of <paramref name="plaintextLength"/> bytes: the next multiple of 16 strictly above it.</summary>
     public static int PaddedLength(int plaintextLength)
     {
-        if (plaintextLength is < 0 or > EnvelopeLimits.MaxPlaintextLength)
+        if (plaintextLength is < 0 or > ContainerLimits.MaxPlaintextLength)
         {
             throw new ArgumentOutOfRangeException(nameof(plaintextLength));
         }

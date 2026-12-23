@@ -1,5 +1,7 @@
 # Authenticated encryption and the M07 envelope (frozen for M07)
 
+> **Superseded in M08.** The `DCLX` envelope of section 2 no longer exists in the code. DCL_CONTAINER_SPECIFICATION.md defines the `.dcl` format; the algorithms, the order of operations and the failure behaviour described here were kept. In M08 the code names `Envelope*` became `Container*`.
+
 Status: **frozen for M07 at the first commit that contains it.** The envelope defined here is a **provisional M07 test envelope**, magic `DCLX`: it exists so the encryption flow can be exercised end to end. It is **not** the final `.dcl` container, whose format is defined in M08 and may differ in every field. Nothing outside tests, the CLI demonstrator and the M08 proposal may depend on these bytes staying stable beyond M07.
 
 Guarantees come only from the standard AEAD primitives of .NET (`System.Security.Cryptography.AesGcm`, `ChaCha20Poly1305`). The experimental DCL-128 layer adds **zero** security (SECURITY_MODEL.md section 1) and the envelope stays sound if it is replaced by the identity (mode 1 below, and the identity-layer tests).
