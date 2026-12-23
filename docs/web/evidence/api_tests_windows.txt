@@ -1,0 +1,7 @@
+xUnit.net v3 In-Process Runner v4.0.4+bc682a7565 (64-bit .NET 10.0.12)
+  Discovering: DCL.Api.Tests
+  Discovered:  DCL.Api.Tests
+  Starting:    DCL.Api.Tests
+  Finished:    DCL.Api.Tests (ID = '84a61d89400736d4fb1ff1904e87a997f06ed0132daf55c7fc0fd250df48c31b')
+=== TEST EXECUTION SUMMARY ===
+   DCL.Api.Tests  Total: 113, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 5.319s

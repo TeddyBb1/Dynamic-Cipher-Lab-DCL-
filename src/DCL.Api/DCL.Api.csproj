@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisModeSecurity>All</AnalysisModeSecurity>
+    <WarningsAsErrors>$(WarningsAsErrors);CA5350;CA5351;CA5394</WarningsAsErrors>
+    <RootNamespace>DCL.Api</RootNamespace>
+    <AssemblyName>dcl-web</AssemblyName>
+    <Version>0.11.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsPackable>false</IsPackable>
+    <!-- M11 measurement: methods with loops are fully optimized at once; without this the first operations of a fresh process ran tier-0 code (64 KiB mode 2: 14 ms instead of 2.5 ms). -->
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DCL.Cryptography\DCL.Cryptography.csproj" />
+    <InternalsVisibleTo Include="DCL.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The UI built by web/ (npm run build) is served from the output folder, so `dotnet run` and the published app behave the same. -->
+    <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

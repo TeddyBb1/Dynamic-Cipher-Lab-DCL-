@@ -1,0 +1,5 @@
+Time Elapsed 00:00:07.19
+=== TEST EXECUTION SUMMARY ===
+   DCL.Api.Tests  Total: 113, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 7.337s
+
+Linux 6.18.58.1-microsoft-standard-WSL2
