@@ -1,0 +1,26 @@
+{
+  "mode": "main",
+  "suffix": "",
+  "sizes": {
+    "Avalanche": 256,
+    "BalanceBits": 12,
+    "IntegralSets": 16,
+    "Pairs": 256,
+    "Commutation": 64
+  },
+  "instances": 400,
+  "threads": 10,
+  "started_utc": "2026-12-23T08:43:11.3755501\u002B00:00",
+  "wall_seconds": 45.37,
+  "cpu_seconds_per_class": {
+    "v4": 372.38,
+    "aes": 4.52,
+    "affine": 19.95,
+    "nomix": 0.74,
+    "slide": 17.05
+  },
+  "os": "Ubuntu 22.04.5 LTS",
+  "framework": ".NET 10.0.12",
+  "processors": 20,
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13650HX"
+}

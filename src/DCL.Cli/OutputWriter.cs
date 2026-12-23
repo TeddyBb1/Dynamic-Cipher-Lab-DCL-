@@ -64,10 +64,23 @@ internal static class OutputWriter
     /// <param name="path">The output path.</param>
     /// <param name="data">The complete content.</param>
     /// <param name="hooks">Test seams.</param>
-    /// <param name="ownerOnly">Unix: create the file with mode 0600 (used for decrypted data); otherwise the umask applies. Windows: the directory's inherited ACL applies.</param>
+    /// <param name="ownerOnly">Create the temp file with owner-only permissions (Windows: protected ACL for the current user; Unix: mode 0600) and read them back before
+    /// the first byte is written (D-11, used for decrypted data). The published file keeps them. Otherwise the directory's ACL or the umask applies.</param>
     /// <returns>Null, or the second name of the finished output that could not be removed (Unix link fallback only).</returns>
-    public static string? WriteNew(string path, ReadOnlySpan<byte> data, WriteHooks? hooks, bool ownerOnly = false)
+    public static string? WriteNew(string path, ReadOnlySpan<byte> data, WriteHooks? hooks, bool ownerOnly = false) =>
+        WriteNew(path, data, hooks, ownerOnly, allowUnprotected: false, out _);
+
+    /// <summary>As the other overload; with <paramref name="ownerOnly"/>, a file system that ignores the permissions is refused before anything is written, unless <paramref name="allowUnprotected"/>.</summary>
+    /// <param name="path">The output path.</param>
+    /// <param name="data">The complete content.</param>
+    /// <param name="hooks">Test seams.</param>
+    /// <param name="ownerOnly">See the other overload.</param>
+    /// <param name="allowUnprotected">Write anyway when the permissions were not applied.</param>
+    /// <param name="unprotected">Set when <paramref name="ownerOnly"/> was requested and the file is not owner-only.</param>
+    /// <returns>Null, or the second name of the finished output that could not be removed.</returns>
+    public static string? WriteNew(string path, ReadOnlySpan<byte> data, WriteHooks? hooks, bool ownerOnly, bool allowUnprotected, out bool unprotected)
     {
+        unprotected = false;
         var full = RequireFresh(path);
         var directory = Path.GetDirectoryName(full)!;
         var temp = Path.Combine(directory, ".dcl-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8)) + ".tmp");
@@ -90,13 +103,9 @@ internal static class OutputWriter
 
                     try
                     {
-                        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.Delete, BufferSize = 1 };
-                        if (ownerOnly && !OperatingSystem.IsWindows())
-                        {
-                            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-                        }
-
-                        stream = new FileStream(temp, options);
+                        stream = ownerOnly
+                            ? KeyFiles.OpenRestricted(temp, FileShare.Delete) // the permissions are part of the creation: no moment with inherited ones
+                            : new FileStream(temp, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.Delete, BufferSize = 1 });
                     }
                     catch (PathTooLongException)
                     {
@@ -104,6 +113,17 @@ internal static class OutputWriter
                     }
 
                     _pending = state;
+                }
+
+                if (ownerOnly && !KeyFiles.CheckOwnerOnly(stream))
+                {
+                    // Read back through the handle: FAT, exFAT and some network or bridge file systems accept the request and ignore it.
+                    if (!allowUnprotected)
+                    {
+                        throw new CliException(CliApp.IoError, "the file system does not enforce owner-only permissions, so the decrypted file would be readable by others; nothing was written. Choose another location or pass --allow-unprotected");
+                    }
+
+                    unprotected = true;
                 }
 
                 SetHidden(temp, hidden: true);

@@ -1,0 +1,9 @@
+F02 | keygen: --allow-unprotected always on | DETECTED | CliM08Tests.Keygen_fails_closed_when_the_file_system_ignores_permissions_unless_explicitly_allowed | 30s
+F03 | keygen writes the key before the permission check | DETECTED | CliM08Tests.Keygen_fails_closed_when_the_file_system_ignores_permissions_unless_explicitly_allowed | 39s
+D01 | permissions of the decrypted temp file not verified | DETECTED | CliM08Tests.D11_a_file_system_that_ignores_permissions_gets_no_decrypted_byte_unless_the_risk_is_accepted | 41s
+D02 | decrypted temp file created with inherited permissions | DETECTED | CliHardeningTests.The_cancel_handler_is_registered_for_decrypt_too_and_removed_after_failures | 24s
+D03 | unprotected file system written without --allow-unprotected | DETECTED | CliM08Tests.D11_a_file_system_that_ignores_permissions_gets_no_decrypted_byte_unless_the_risk_is_accepted | 19s
+D04 | decrypt does not ask for an owner-only output | DETECTED | CliM08Tests.D11_a_file_system_that_ignores_permissions_gets_no_decrypted_byte_unless_the_risk_is_accepted | 32s
+D05 | no warning for an unprotected decrypted file | DETECTED | CliM08Tests.D11_a_file_system_that_ignores_permissions_gets_no_decrypted_byte_unless_the_risk_is_accepted | 31s
+D06 | decrypt: --allow-unprotected always on | DETECTED | CliM08Tests.D11_a_file_system_that_ignores_permissions_gets_no_decrypted_byte_unless_the_risk_is_accepted | 30s
+TOTAL 8, DETECTED 8, SURVIVED 0 (test gaps 0), OTHER 0

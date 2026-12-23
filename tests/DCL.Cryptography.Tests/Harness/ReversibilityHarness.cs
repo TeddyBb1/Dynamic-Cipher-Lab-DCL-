@@ -108,11 +108,19 @@ public static class ReversibilityHarness
             t.Inverse(state);
         }
 
-        var allocated = AllocatedDuring(() => RunMeasured(t, state, measuredIterations));
-        if (allocated != 0)
+        // Up to three windows: a steady-state allocation (any object costs at least 24 bytes) shows in every window, while a one-off allocation of the
+        // runtime on this thread (seen once in M09 on Linux: 8,136 bytes in one window of 5,000 iterations, about 1.6 bytes per call) does not repeat.
+        long allocated = 0;
+        for (var window = 0; window < 3; window++)
         {
-            Xunit.Assert.Fail($"Valid Forward/Inverse calls allocated {allocated} managed bytes over {measuredIterations} iterations (seed {seed}).");
+            allocated = AllocatedDuring(() => RunMeasured(t, state, measuredIterations));
+            if (allocated == 0)
+            {
+                return;
+            }
         }
+
+        Xunit.Assert.Fail($"Valid Forward/Inverse calls allocated managed bytes in 3 of 3 windows of {measuredIterations} iterations, {allocated} in the last (seed {seed}).");
     }
 
     /// <summary>

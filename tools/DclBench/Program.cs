@@ -23,6 +23,11 @@ internal static class Program
         Console.Error.WriteLine("DclBench must be run in Release (dotnet run -c Release). Refusing to measure a Debug build.");
         return 2;
 #else
+        if (args.Length > 1 && args[0] == "--profile")
+        {
+            return Profiling.Run(args[1]);
+        }
+
         if (args.Length > 0 && args[0] == "--compare")
         {
             return Comparison.Run(args.Length > 1 ? args[1] : null);

@@ -26,8 +26,8 @@ internal static class KeyFiles
         using var tracked = OutputWriter.Track();
         try
         {
-            stream = OpenRestricted(full);
-            var restricted = (CheckForTests ?? IsOwnerOnly)(stream);
+            stream = OpenRestricted(full, FileShare.None);
+            var restricted = CheckOwnerOnly(stream);
             if (!restricted && !allowUnprotected)
             {
                 throw new CliException(CliApp.IoError, "the file system does not enforce owner-only permissions, so the key file would be readable by others; nothing was written. Choose another location or pass --allow-unprotected");
@@ -58,7 +58,11 @@ internal static class KeyFiles
         }
     }
 
-    private static FileStream OpenRestricted(string full)
+    /// <summary>Reads back, through the open handle, whether the file is owner-only (or the test replacement on this thread).</summary>
+    internal static bool CheckOwnerOnly(FileStream stream) => (CheckForTests ?? IsOwnerOnly)(stream);
+
+    /// <summary>Creates a new file whose owner-only permissions are part of the creation call (Windows: protected ACL; Unix: mode 0600).</summary>
+    internal static FileStream OpenRestricted(string full, FileShare share)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -68,13 +72,13 @@ internal static class KeyFiles
                 var security = new FileSecurity();
                 security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
                 security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.FullControl, AccessControlType.Allow));
-                return new FileInfo(full).Create(FileMode.CreateNew, FileSystemRights.Write | FileSystemRights.ReadPermissions | FileSystemRights.ChangePermissions | FileSystemRights.Delete, FileShare.None, 1, FileOptions.None, security);
+                return new FileInfo(full).Create(FileMode.CreateNew, FileSystemRights.Write | FileSystemRights.ReadPermissions | FileSystemRights.ChangePermissions | FileSystemRights.Delete, share, 1, FileOptions.None, security);
             }
 
-            return new FileStream(full, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, BufferSize = 1 });
+            return new FileStream(full, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = share, BufferSize = 1 });
         }
 
-        return new FileStream(full, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None, BufferSize = 1, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite });
+        return new FileStream(full, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = share, BufferSize = 1, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite });
     }
 
     /// <summary>Reads the effective permissions back through the open handle. Anything that cannot be read or is broader than the owner is "not owner-only".</summary>

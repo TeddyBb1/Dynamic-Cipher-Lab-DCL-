@@ -72,4 +72,8 @@ Script version (Git commit and the SHA-256 of this protocol), parameters, enviro
 
 ## 9. Changes after the protocol was fixed
 
-None yet.
+No seed, threshold, sample size or verdict rule was changed. Recorded after the protocol commit (eae9293):
+
+1. The pilot took 1.7 s (budget 5 min), so N was not reduced.
+2. After the main results were seen, two **exploratory** analyses were added and are labelled as such in the results: Table 6 (first round with no zero avalanche cell, M2 alone, because M1 also flags chance deviations) and the relation between the diffusion round and the order of the linear layers.
+3. The C# writer now ends lines with LF on every system. Before this the Windows and Linux files differed only in line endings; after it the Windows rerun is byte-identical to the Linux data.

@@ -64,7 +64,8 @@ public static class CliApp
             Input: 0 to 64 MiB. The file name is not stored in the container; the size, mode and algorithm are visible.
             """,
         ["decrypt"] = """
-            usage: dcl decrypt --key <keyfile> --in <file.dcl> --out <file>
+            usage: dcl decrypt --key <keyfile> --in <file.dcl> --out <file> [--allow-unprotected]
+              --allow-unprotected  accept a file system that cannot restrict the decrypted file to its owner (FAT32, exFAT, ...)
             The output file appears only after the whole container was authenticated and decrypted. A wrong key and a modified container give the same error (exit 4).
             """,
         ["verify"] = """
@@ -120,7 +121,7 @@ public static class CliApp
                 case "encrypt":
                     return Encrypt(Options.Parse(args, ["--key", "--in", "--out", "--mode", "--aead"], ["--key", "--in", "--out"]), stdout, stderr, probe, hooks);
                 case "decrypt":
-                    return Decrypt(Options.Parse(args, ["--key", "--in", "--out"], ["--key", "--in", "--out"]), stdout, stderr, probe, hooks);
+                    return Decrypt(Options.Parse(args, ["--key", "--in", "--out"], ["--key", "--in", "--out"], ["--allow-unprotected"]), stdout, stderr, probe, hooks);
                 case "verify":
                     return Verify(Options.Parse(args, ["--key", "--in"], ["--key", "--in"]), stdout, stderr, probe);
                 case "profile":
@@ -242,7 +243,16 @@ public static class CliApp
             key = InputFiles.ReadKey(o.Get("--key"), m => Say(stderr, m)); // first: a wrong key file is a usage error whatever the container is
             var container = ReadContainer(o.Get("--in"), probe);
             plaintext = DclContainer.Decrypt(key, container);
-            Write(output, plaintext, hooks, stderr, ownerOnly: true);
+            if (OutputWriter.WriteNew(output, plaintext, hooks, ownerOnly: true, o.Has("--allow-unprotected"), out var unprotected) is { } leftover)
+            {
+                Say(stderr, $"warning: the output is complete, but its second name '{leftover}' could not be removed; delete it");
+            }
+
+            if (unprotected)
+            {
+                Say(stderr, "warning: this file system does not restrict the decrypted file to its owner; anyone with access to it can read it");
+            }
+
             Say(stdout, $"decrypted {plaintext.Length} bytes");
             return Ok;
         }
@@ -374,9 +384,9 @@ public static class CliApp
         return Ok;
     }
 
-    private static void Write(string output, ReadOnlySpan<byte> data, WriteHooks? hooks, TextWriter stderr, bool ownerOnly = false)
+    private static void Write(string output, ReadOnlySpan<byte> data, WriteHooks? hooks, TextWriter stderr)
     {
-        if (OutputWriter.WriteNew(output, data, hooks, ownerOnly) is { } leftover)
+        if (OutputWriter.WriteNew(output, data, hooks) is { } leftover)
         {
             Say(stderr, $"warning: the output is complete, but its second name '{leftover}' could not be removed; delete it");
         }

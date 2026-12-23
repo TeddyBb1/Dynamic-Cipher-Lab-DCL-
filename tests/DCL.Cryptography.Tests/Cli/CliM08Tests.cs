@@ -358,6 +358,107 @@ public sealed class CliM08Tests
         Assert.True(OutputWriter.Published); // the signal handler exits 0 from here on
     }
 
+    // ---- D-11: decrypted data is owner-only from the first byte ----
+
+    private static bool OwnerOnlyNow(string path) => OperatingSystem.IsWindows()
+        ? KeyFiles.GrantsOnly(new FileInfo(path).GetAccessControl(AccessControlSections.Access), WindowsIdentity.GetCurrent().User!)
+        : KeyFiles.IsOwnerOnly(File.GetUnixFileMode(path));
+
+    [Fact]
+    public void D11_the_decrypted_temp_file_is_owner_only_before_the_first_byte_and_the_output_stays_owner_only()
+    {
+        var (sb, key, container) = Prepare("dcl");
+        using (sb)
+        {
+            long lengthAtCheck = -1;
+            string? temp = null;
+            var tempOwnerOnly = false;
+            KeyFiles.CheckForTests = s =>
+            {
+                lengthAtCheck = s.Length;
+                temp = s.Name;
+                tempOwnerOnly = OperatingSystem.IsWindows() // what the file really has, read through the handle
+                    ? KeyFiles.GrantsOnly(s.GetAccessControl(), WindowsIdentity.GetCurrent().User!)
+                    : KeyFiles.IsOwnerOnly(File.GetUnixFileMode(s.SafeFileHandle));
+                return tempOwnerOnly;
+            };
+            try
+            {
+                Assert.Equal(0, sb.Run("decrypt", "--key", key, "--in", container, "--out", sb.P("plain.txt")).Code);
+            }
+            finally
+            {
+                KeyFiles.CheckForTests = null;
+            }
+
+            Assert.Equal(0, lengthAtCheck);
+            Assert.True(tempOwnerOnly);
+            Assert.False(File.Exists(temp));
+            Assert.True(OwnerOnlyNow(sb.P("plain.txt")));
+            Assert.Equal("content", File.ReadAllText(sb.P("plain.txt")));
+            Assert.False(OwnerOnlyNow(container) && OperatingSystem.IsWindows()); // the ciphertext keeps the directory's ACL
+        }
+    }
+
+    [Fact]
+    public void D11_a_file_system_that_ignores_permissions_gets_no_decrypted_byte_unless_the_risk_is_accepted()
+    {
+        var (sb, key, container) = Prepare();
+        using (sb)
+        {
+            var before = sb.Files(sb.Root);
+            KeyFiles.CheckForTests = _ => false;
+            try
+            {
+                var refused = sb.Run("decrypt", "--key", key, "--in", container, "--out", sb.P("plain.txt"));
+                Assert.Equal(5, refused.Code);
+                Assert.Contains("--allow-unprotected", refused.Err, StringComparison.Ordinal);
+                Assert.Equal(before, sb.Files(sb.Root)); // no output and no temp file
+
+                var accepted = sb.Run("decrypt", "--key", key, "--in", container, "--out", sb.P("plain.txt"), "--allow-unprotected");
+                Assert.Equal(0, accepted.Code);
+                Assert.Contains("does not restrict the decrypted file", accepted.Err, StringComparison.Ordinal);
+                Assert.Equal("content", File.ReadAllText(sb.P("plain.txt")));
+            }
+            finally
+            {
+                KeyFiles.CheckForTests = null;
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void D11_cancellation_and_failure_of_an_owner_only_write_leave_nothing(bool cancel)
+    {
+        var (sb, key, container) = Prepare();
+        using (sb)
+        {
+            var before = sb.Files(sb.Root);
+            Thread? canceller = null;
+            var hooks = new WriteHooks
+            {
+                AfterTempWritten = temp =>
+                {
+                    Assert.True(OwnerOnlyNow(temp));
+                    if (!cancel)
+                    {
+                        throw new IOException("simulated disk failure");
+                    }
+
+                    canceller = new Thread(() => OutputWriter.AbortPending());
+                    canceller.Start();
+                    Assert.True(SpinWait.SpinUntil(() => OutputWriter.PendingCancelRequested, TimeSpan.FromSeconds(10)));
+                },
+            };
+            var r = sb.Run(null, hooks, "decrypt", "--key", key, "--in", container, "--out", sb.P("plain.txt"));
+            canceller?.Join();
+            Assert.Equal(cancel ? 130 : 5, r.Code);
+            Assert.Equal(before, sb.Files(sb.Root));
+        }
+    }
+
     // ---- inputs ----
 
     [Fact]

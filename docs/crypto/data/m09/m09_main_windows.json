@@ -1,0 +1,26 @@
+{
+  "mode": "main",
+  "suffix": "",
+  "sizes": {
+    "Avalanche": 256,
+    "BalanceBits": 12,
+    "IntegralSets": 16,
+    "Pairs": 256,
+    "Commutation": 64
+  },
+  "instances": 400,
+  "threads": 10,
+  "started_utc": "2026-12-23T08:43:05.6856783\u002B00:00",
+  "wall_seconds": 43.93,
+  "cpu_seconds_per_class": {
+    "v4": 353.71,
+    "aes": 3.03,
+    "affine": 17.93,
+    "nomix": 0.64,
+    "slide": 14.5
+  },
+  "os": "Microsoft Windows 10.0.26200",
+  "framework": ".NET 10.0.12",
+  "processors": 20,
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+}

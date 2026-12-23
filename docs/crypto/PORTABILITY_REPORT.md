@@ -34,7 +34,7 @@ Why not `File.Move` everywhere: on Unix, .NET checks for the destination and the
 
 `keygen` creates the empty file with owner-only access (Windows: protected ACL with one rule for the current user; Unix: mode 0600), **reads the permissions back**, and only then writes the key. If they were not applied: exit 5, the empty file is removed, nothing secret was written. `--allow-unprotected` accepts the risk explicitly and prints a warning. Both 9p file systems were refused this way. Commands that read a key warn if it is readable by others or if this cannot be checked.
 
-Decrypted files get mode 0600 on Unix; on Windows they inherit the ACL of the directory.
+Decrypted files (M09, D-11): the temporary file is created with the same owner-only permissions, as part of the creation call, and they are read back before the first byte is written; the published file keeps them. Before M09 Windows used the ACL inherited from the directory. A file system that ignores the request is refused (exit 5) unless `--allow-unprotected` is given. Tested in M09 on NTFS, ext4, 9p (`/mnt/c`, refused) and the `\\wsl.localhost` share (refused): `data/m09/d11_*.txt`. Copying the result elsewhere gives it the permissions of the new place.
 
 ## 4. Names and paths
 

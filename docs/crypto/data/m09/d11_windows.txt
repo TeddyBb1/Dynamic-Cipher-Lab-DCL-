@@ -1,0 +1,14 @@
+== Windows process, \\wsl.localhost share (no Windows ACLs) and NTFS
+warning: the key file can be read by other accounts (its permissions are broader than the current user); restrict them or create the key with 'dcl keygen'
+warning: the key file can be read by other accounts (its permissions are broader than the current user); restrict them or create the key with 'dcl keygen'
+error: the file system does not enforce owner-only permissions, so the decrypted file would be readable by others; nothing was written. Choose another location or pass --allow-unprotected
+decrypt to share: exit 5
+warning: the key file can be read by other accounts (its permissions are broader than the current user); restrict them or create the key with 'dcl keygen'
+warning: this file system does not restrict the decrypted file to its owner; anyone with access to it can read it
+decrypted 7 bytes
+decrypt to share with --allow-unprotected: exit 0
+warning: the key file can be read by other accounts (its permissions are broader than the current user); restrict them or create the key with 'dcl keygen'
+decrypted 7 bytes
+decrypt to NTFS: exit 0
+<path>/plain <machine>\<user>:(F)
+

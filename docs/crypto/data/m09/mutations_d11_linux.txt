@@ -1,0 +1,2 @@
+U05 | owner-only files created with the default mode | DETECTED | CliHardeningTests.The_cancel_handler_is_registered_for_decrypt_too_and_removed_after_failures | 3s
+TOTAL 1, DETECTED 1, SURVIVED 0 (test gaps 0), OTHER 0

@@ -1,0 +1,11 @@
+== Linux process, 9p (/mnt/c, no Unix permissions) and ext4
+error: the file system does not enforce owner-only permissions, so the decrypted file would be readable by others; nothing was written. Choose another location or pass --allow-unprotected
+decrypt to 9p: exit 5
+c.dcl 
+warning: this file system does not restrict the decrypted file to its owner; anyone with access to it can read it
+decrypted 7 bytes
+decrypt to 9p with --allow-unprotected: exit 0
+content identical
+decrypted 7 bytes
+decrypt to ext4: exit 0, mode 600
+k p plain 
