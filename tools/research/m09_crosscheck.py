@@ -4,9 +4,9 @@
 Uses the existing Python oracles for Generator V4 (dcl_generator_v4_oracle), key schedule v1 (dcl_keyschedule_oracle) and the
 round function (dcl_generator_v3_oracle.forward), and its own AES-128. Shares no code with the C# experiment.
 
-Usage: python -I m09_crosscheck.py <m09_small.csv written by the C# run>   -> prints "identical" or the differing rows, exit 0/1.
+Usage: python -I m09_crosscheck.py <m09_small.csv written by the C# run>   -> prints "identical" or the differing rows, exit 0/1;
+exit 2 if the file is not exactly the expected record set (m09_schema).
 """
-import csv
 import hashlib
 import os
 import sys
@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dcl_generator_v3_oracle as v3  # noqa: E402
 import dcl_generator_v4_oracle as v4  # noqa: E402
 import dcl_keyschedule_oracle as ks  # noqa: E402
+import m09_schema  # noqa: E402
 
 N_AV, BAL_BITS, SETS, PAIRS, COMM = 16, 8, 2, 32, 8
 INSTANCES = [("v4", "study", 0, 0), ("v4", "study", 1, 0), ("v4", "holdout", 0, 1), ("aes", "aes", 0, 0),
@@ -210,8 +211,13 @@ def measure(cls, dataset, i, k):
 
 
 def main():
-    with open(sys.argv[1], newline="") as fh:
-        theirs = {(r["class"], r["dataset"], r["index"], r["key"], r["round"]): r for r in csv.DictReader(fh)}
+    expected = set().union(*(m09_schema.instance_rows(*inst) for inst in INSTANCES))
+    try:  # D-12: duplicates, missing or extra records and a wrong header are rejected before any comparison
+        rows = m09_schema.read_rows(sys.argv[1], expected, n_av=N_AV, as_int=False)
+    except m09_schema.SchemaError as ex:
+        print("REJECTED:", ex)
+        return 2
+    theirs = {(r["class"], r["dataset"], r["index"], r["key"], r["round"]): r for r in rows}
     bad = 0
     for inst in INSTANCES:
         for row in measure(*inst):

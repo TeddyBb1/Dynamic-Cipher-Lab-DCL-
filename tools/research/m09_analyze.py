@@ -15,19 +15,17 @@ import subprocess
 import sys
 from collections import defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import m09_schema  # noqa: E402
+
 Z_SAC, Z_BAL, M4_MIN = 5.41, 4.47, 8
 LAST = {"v4": 8, "aes": 10, "affine": 8, "nomix": 8, "slide": 8}
 FLOOR = {2: 5, 3: 6, 4: 10, 5: 11, 6: 15, 7: 16, 8: 20}  # M06 lemma floor of active S-boxes
 
 
-def load(path):
-    with open(path, newline="") as fh:
-        rows = list(csv.DictReader(fh))
-    for r in rows:
-        for k in r:
-            if k not in ("class", "dataset"):
-                r[k] = int(r[k])
-    return rows
+def load(path, expected):
+    """D-13: the rows must be exactly the expected record set, with the M09 columns (m09_schema)."""
+    return m09_schema.read_rows(path, expected)
 
 
 def derive(r):
@@ -81,7 +79,15 @@ def pearson(a, b):
 
 def main():
     data, repo = sys.argv[1], sys.argv[2]
-    rows = [derive(r) for r in load(os.path.join(data, "m09_main.csv"))]
+    try:
+        return run(data, repo)
+    except m09_schema.SchemaError as ex:
+        print("REJECTED:", ex)
+        return 2
+
+
+def run(data, repo):
+    rows = [derive(r) for r in load(os.path.join(data, "m09_main.csv"), m09_schema.main_expected())]
     inst = defaultdict(dict)
     for r in rows:
         inst[(r["class"], r["dataset"], r["index"], r["key"])][r["round"]] = r
@@ -260,7 +266,11 @@ def main():
     out["followup_needed"] = follow
     fpath = os.path.join(data, "m09_followup.csv")
     if os.path.exists(fpath):
-        fr = [derive(r) for r in load(fpath)]
+        fexp = set()
+        for f in follow:
+            c, d, i, k = f.split("/")
+            fexp |= m09_schema.instance_rows(c, d, int(i), int(k))
+        fr = [derive(r) for r in load(fpath, fexp)]
         res = {}
         for r in fr:
             if r["round"] == LAST[r["class"]]:
@@ -279,7 +289,8 @@ def main():
     with open(os.path.join(data, "m09_tables.md"), "w", newline="\n") as fh:
         fh.write("\n".join(md) + "\n")
     print("follow-up needed:", ";".join(follow) or "none")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

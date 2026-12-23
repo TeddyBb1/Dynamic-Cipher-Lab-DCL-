@@ -49,7 +49,7 @@ flowchart LR
 | M08 | `.dcl` container | Delivered (M08_REPORT.md) | Binary container specification and reader/writer; bounded parsing; metadata in the AAD | Specification published; malformed-input and prefix/bit-flip sweeps pass; one uniform decryption-failure outcome |
 | M09 | Experimental validation | Delivered (M09_REPORT.md) | Analysis pipeline for the criteria in section 4, run on keyed profiles; H4, H5, H6 | Reproducible report with environment, seeds and raw results; limitations stated |
 | M10 | Performance | Delivered (M10_REPORT.md) | Throughput and latency measurements against AES-256-GCM and, where supported, ChaCha20-Poly1305 | Report states hardware, runtime, sizes, repetitions and measurement scope; no security conclusion drawn from speed |
-| M11 | Integration | Planned | Adapters that connect the library to the web application, persistence and benchmark runner | Application encrypts, stores and decrypts through the adapters; the library still references no DCL project |
+| M11 | Integration | Delivered (M11_INTEGRATION_REPORT.md): local web app, no persistence (none was required) | Adapters that connect the library to the web application, persistence and benchmark runner | Application encrypts, stores and decrypts through the adapters; the library still references no DCL project |
 | M12 | Final review | Planned | Independent review of code, specification, security model and findings; consolidated limitations | All claims in the final report trace to a measurement or to a cited source; open issues listed |
 
 Order is a plan, not a commitment. M04 and M05 may run in parallel with M03. A milestone ends only when its exit criterion is met with evidence.

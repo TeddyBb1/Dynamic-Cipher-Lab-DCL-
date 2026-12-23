@@ -1,0 +1,20 @@
+PASS valid small (58) and main (3264) files accepted
+PASS duplicate row (D-12): duplicate record
+PASS duplicate with different values (D-12): duplicate record
+PASS missing row (D-13): 1 expected records missing
+PASS missing instance (D-13): 8 expected records missing
+PASS header only (D-13): 58 expected records missing
+PASS unexpected instance: 1 unexpected records
+PASS renamed column: header differs
+PASS reordered columns: header differs
+PASS missing column: header differs
+PASS extra field in a row: fields, expected
+PASS short row: fields, expected
+PASS non-integer value: is not an integer
+PASS unknown class: unknown class
+PASS empty file: empty file
+PASS wrong n_av: n_av=16, expected 256
+PASS m09_crosscheck.py exits 2 on a duplicate record (D-12)
+PASS m09_analyze.py exits 2 on an incomplete dataset and writes no summary (D-13)
+PASS m09_analyze.py exits 2 on a duplicate record
+all M09 schema tests passed
