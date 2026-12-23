@@ -1,0 +1,35 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+
+# Test and benchmark results
+[Tt]est[Rr]esults/
+*.trx
+coverage*.xml
+*.coverage
+BenchmarkDotNet.Artifacts/
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# IDE and per-user files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.DotSettings.user
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Secrets: only the template is versioned
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
