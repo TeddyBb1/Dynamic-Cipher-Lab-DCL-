@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      # Runs every test project under tests/, so new ones are picked up without a solution file.
+      - name: Test
+        run: find tests -name '*.csproj' -print0 | xargs -0 -n1 dotnet test --configuration Release
