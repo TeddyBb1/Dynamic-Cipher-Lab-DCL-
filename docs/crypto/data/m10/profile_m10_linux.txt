@@ -1,0 +1,33 @@
+Ubuntu 22.04.5 LTS; .NET 10.0.12; logical processors 20
+step XorRoundKey Forward: 65.3 ns (63.9-104.1)
+step XorRoundKey Inverse: 67.6 ns (67.1-71.5)
+step SubstituteBytes Forward: 70.0 ns (66.9-73.2)
+step SubstituteBytes Inverse: 79.3 ns (74.9-96.3)
+step PermuteBytes Forward: 16.0 ns (15.8-16.3)
+step PermuteBytes Inverse: 18.1 ns (17.6-18.5)
+step RotateWords32 Forward: 35.5 ns (35.3-36.0)
+step RotateWords32 Inverse: 38.7 ns (38.2-41.4)
+step MixColumnsGf256 Forward: 147.1 ns (71.3-160.4)
+step MixColumnsGf256 Inverse: 25.7 ns (25.3-27.4)
+real steps XorRoundKey Forward, changing block: mean ns over its 8 instances (min 62, max 674): 140.7
+real steps SubstituteBytes Forward, changing block: mean ns over its 8 instances (min 68, max 77): 69.9
+real steps MixColumnsGf256 Forward, changing block: mean ns over its 8 instances (min 22, max 23): 22.4
+real steps PermuteBytes Forward, changing block: mean ns over its 8 instances (min 15, max 28): 16.9
+real steps RotateWords32 Forward, changing block: mean ns over its 8 instances (min 40, max 41): 40.6
+sum of the 5 steps of one round (Forward): 333.9
+pipeline Forward, 8 rounds: 405.5 ns (395.2-1280.6)
+pipeline Inverse, 8 rounds: 448.9 ns (435.7-1096.3)
+pipeline Forward minus 8 x the step sum (dispatch and checks): -2265.4
+share of XorRoundKey.Forward in 8 x step sum (percent): 19.6
+share of SubstituteBytes.Forward in 8 x step sum (percent): 21.0
+share of PermuteBytes.Forward in 8 x step sum (percent): 4.8
+share of RotateWords32.Forward in 8 x step sum (percent): 10.6
+share of MixColumnsGf256.Forward in 8 x step sum (percent): 44.1
+bytes allocated per pipeline Forward (100,000 calls): 0.0
+container encrypt 1 MiB, mode 2 (per block): 457.6 ns (448.4-464.5)
+container decrypt 1 MiB, mode 2 (per block): 138.1 ns (125.4-150.7)
+container encrypt 1 MiB, mode 1 (per block): 4.7 ns (4.3-5.7)
+prototype A: MixColumns with 16 multiplication tables: 107.1 ns (102.6-115.4)
+prototype B: MixColumns with a branch-free multiply: 376.2 ns (361.0-1528.6)
+inverse of 65,536 independent blocks, 1 thread (per block): 425.3 ns (410.9-450.1)
+inverse of 65,536 independent blocks, 10 threads (per block): 89.9 ns (82.2-95.2)

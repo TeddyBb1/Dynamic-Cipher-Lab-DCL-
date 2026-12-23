@@ -223,7 +223,7 @@ They do **not** show:
 | Metadata (size, mode, versions) visible | Low | Accepted; documented |
 | Non-key-committing AEAD | Low | Accepted; one key per container |
 | Decrypted plaintext readable by others during or after `decrypt` (D-11) | Low | Fixed in M09: owner-only from creation, checked before writing; `--allow-unprotected` accepts the risk explicitly. A hard kill or power loss can leave the owner-only `.dcl-*.tmp` file |
-| Timing of DCL-128 depends on data: the GF(2^8) multiply in `MixColumns` branches on state bytes (M09 profiling) | Low inside the AEAD; the experimental layer is only used after authentication on decryption, but on encryption it processes plaintext | Recorded for M10 (M10_OPTIMIZATION_PROPOSAL.md) |
+| Timing of DCL-128 depends on data: the GF(2^8) multiply in `MixColumns` branched on state bytes (M09 profiling) | Low inside the AEAD; the experimental layer is only used after authentication on decryption, but on encryption it processes plaintext | M10: `MixColumns` is now masked XORs of precomputed words, with no branch or memory index that depends on the state in the source and in the x64 JIT output inspected (M10_OPTIMIZATION_RESULTS.md section 4). Not measured as constant-time. `SubstituteBytes` still indexes a 256-byte table by state bytes (row above) |
 
 ## 13. Development controls
 

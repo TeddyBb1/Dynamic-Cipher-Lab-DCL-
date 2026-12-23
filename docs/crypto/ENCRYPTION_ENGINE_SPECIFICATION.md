@@ -31,7 +31,7 @@ Validation on decrypt (after authentication only): the payload length is a multi
 | Plaintext length | 0 to 64 MiB (67,108,864 bytes), inclusive; larger input is rejected before allocation (`ArgumentOutOfRangeException` on encrypt, envelope rejection on decrypt) |
 | Payload length | plaintext padded up to the next multiple of 16 that is strictly larger; at most 64 MiB + 16 |
 | Empty input | allowed; one all-padding block |
-| Memory | whole-message in memory, bounded: peak about 3 x payload (input, working buffer, output) plus about 2 KiB of constants; for 64 MiB about 200 MiB. The limit is documented, not configurable above the hard cap |
+| Memory | whole-message in memory, bounded: peak about 3 x payload (input, working buffer, output) plus about 2 KiB of constants; for 64 MiB about 200 MiB. Parallel decryption (section 5) adds one 64 KiB + 16 byte private buffer per worker (at most 8). The limit is documented, not configurable above the hard cap |
 | Round keys | `n` = the profile's `XorRoundKey` count (8 for V4); the key buffer is exactly `16 n` bytes, otherwise `ArgumentException` |
 | Profile | V4 only for M07; any other generator version is rejected by the envelope; the profile must pass `ProfileValidator` |
 
@@ -39,6 +39,7 @@ Validation on decrypt (after authentication only): the payload length is a multi
 
 - The engine is all-or-nothing: it writes into a caller-owned buffer and returns normally only when every block was processed. After any exception the destination buffer is zeroed and must be discarded; no partial result is exposed.
 - Cooperative cancellation: a `CancellationToken` is checked every 4,096 blocks (64 KiB). Cancellation throws `OperationCanceledException`, zeroes the buffers and leaves no output.
+- Decryption (M10, implementation only): CBC decryption has no dependency between blocks, so payloads of 16,384 blocks (256 KiB) or more are decrypted in chunks of 4,096 blocks by up to `min(8, logical processors / 2)` workers. The calling thread copies each chunk and the ciphertext block before it into a private buffer, checks cancellation at the same block indices as the sequential loop, and copies the results back in order; the private buffers are zeroed afterwards. The output is identical for every worker count. Encryption is sequential (each block depends on the previous ciphertext block).
 - The envelope layer and the CLI never leave a partial output file: output goes to a temporary file in the destination directory, is moved into place without overwriting after full success, and the temporary file is deleted (zero-filled first) on any failure.
 - Failure of the engine during decrypt is reported as `DecryptionFailedException` by the envelope; during encrypt as an `InvalidOperationException` with a constant message.
 

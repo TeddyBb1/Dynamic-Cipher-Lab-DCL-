@@ -143,7 +143,7 @@ Invalid constructor input throws `ArgumentException`; a wrong state length throw
 | `bool VerifyAuthentication(masterKey, container, policy = null)` | Checks the tag; returns no plaintext |
 | `ContainerInfo ReadHeader(header, totalLength)` | Public fields without a key. **Not authenticated**: never base a decision on them |
 
-Exceptions: `ContainerFormatException` (`Reason` names a public field; not a valid container), `DecryptionFailedException` (wrong key or modified data; do not try to tell them apart), `PlatformNotSupportedException` (algorithm missing; there is no fallback), `ArgumentException` for a key or plaintext of the wrong size. The caller stores the key, chooses file names and clears its own copies of key and plaintext. Format: DCL_CONTAINER_SPECIFICATION.md.
+Exceptions: `ContainerFormatException` (`Reason` names a public field; not a valid container), `DecryptionFailedException` (wrong key or modified data; do not try to tell them apart), `PlatformNotSupportedException` (algorithm missing; there is no fallback), `ArgumentException` for a key or plaintext of the wrong size. The caller stores the key, chooses file names and clears its own copies of key and plaintext. Format: DCL_CONTAINER_SPECIFICATION.md. Since M10, `Decrypt` in mode 2 runs the experimental layer on up to 8 thread-pool threads for payloads of 256 KiB or more (same bytes as one thread; only after authentication); encryption stays on the calling thread.
 
 ## 4. Behaviour you can rely on
 
@@ -225,7 +225,7 @@ You may:
 
 You must not:
 
-- Report DCL-128 throughput as an advantage. Measured values are in M07_PERFORMANCE_RESULTS.md and M08_REPORT.md; the reporting rules are in [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md) sections 4 and 5.
+- Report DCL-128 throughput as an advantage. Measured values are in M07_PERFORMANCE_RESULTS.md, M08_REPORT.md and M10_OPTIMIZATION_RESULTS.md; the reporting rules are in [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md) sections 4 and 5.
 - Put secrets, keys or real data in test images or compose files.
 
 ## 7. Build and test
@@ -251,7 +251,7 @@ What the tests cover (test files under `tests/DCL.Cryptography.Tests`): domain m
 | M06 | Layer-aware generator V4, multi-round bounds, key schedule research (research milestone; delivered as research, no engine API) | The data-processing engine formerly planned as M06 moves to a later milestone; no new public data-processing API in M06 |
 | M07 | Key management and AEAD (delivered) | Protected mode; key handling rules in [SECURITY_MODEL.md](SECURITY_MODEL.md) section 4 apply to your code that supplies keys |
 | M08 | `.dcl` container (delivered) | Stored format, size limits and a single decryption-failure outcome |
-| M09 to M10 | Analysis and performance results | Figures that may be shown, with their reproducibility records |
+| M09 to M10 | Analysis and performance results (delivered: M09_EXPERIMENTAL_RESULTS.md, M10_OPTIMIZATION_RESULTS.md) | Figures that may be shown, with their reproducibility records. No API change; mode 2 decryption of 256 KiB or more uses up to 8 thread-pool threads (M10) |
 | M11 | Integration | Adapters between this library and the application |
 
 Interface names planned in ARCHITECTURE.md section 12 (`IProfileGenerator`, `IExperimentalCipherEngine`, `IAuthenticatedEncryptionService`) are not part of the contract until they exist in the source. When the public API changes, this document is updated in the same change.

@@ -1,0 +1,59 @@
+xUnit.net v3 In-Process Runner v4.0.4+bc682a7565 (64-bit .NET 10.0.12)
+  Discovering: DCL.Cryptography.Tests
+  Discovered:  DCL.Cryptography.Tests
+  Starting:    DCL.Cryptography.Tests
+    DCL.Cryptography.Tests.Experiments.M06MechanismStudyTests.Mechanism_study_of_round_layer_branch_numbers [SKIP]
+      Set DCL_RUN_M06_EXPERIMENTS=1 to run the M06 experiments.
+    DCL.Cryptography.Tests.Experiments.M06MechanismStudyTests.Real_profile_layers_with_structural_features [SKIP]
+      Set DCL_RUN_M06_EXPERIMENTS=1 to run the M06 experiments.
+    DCL.Cryptography.Tests.Experiments.M10WorkerSweep.Sweep [SKIP]
+      Set DCL_RUN_M10_SWEEP=1 and DCL_M10_OUT to run the M10 worker sweep.
+    DCL.Cryptography.Tests.Experiments.M04ExperimentTests.Holdout_128_seeds_V1_and_V2_with_no_tuning [SKIP]
+      Set DCL_RUN_M04_EXPERIMENTS=1 to run the M04 experiments.
+    DCL.Cryptography.Tests.Experiments.M04ExperimentTests.Study_1000_M03_seeds_V1_and_V2 [SKIP]
+      Set DCL_RUN_M04_EXPERIMENTS=1 to run the M04 experiments.
+    DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Holdout_128_seeds_M04_regression_and_M05_holdout_with_no_tuning [SKIP]
+      Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+    DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Study_1000_M03_seeds_V1_V2_V3 [SKIP]
+      Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+    DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Whole_round_diffusion_of_sampled_profiles [SKIP]
+      Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+    DCL.Cryptography.Tests.Experiments.M05ExperimentTests.Matrix_construction_methods_cauchy_versus_unconstrained_versus_bounded_mds_filter [SKIP]
+      Set DCL_RUN_M05_EXPERIMENTS=1 to run the M05 experiments.
+    DCL.Cryptography.Tests.Experiments.M06ExperimentTests.Compare_V1_V2_V3_V4_on_study_and_three_holdouts [SKIP]
+      Set DCL_RUN_M06_EXPERIMENTS=1 to run the M06 experiments.
+    DCL.Cryptography.Tests.Experiments.M09ExperimentTests.M09_run [SKIP]
+      Set DCL_RUN_M09=pilot|main|small and DCL_M09_OUT to run the M09 experiment.
+    DCL.Cryptography.Tests.KeyManagement.KeyScheduleCrossCheckDump.Dump_key_schedule_for_the_python_cross_check [SKIP]
+      Set DCL_M07_KS_DUMP=<file> to write the key-schedule cross-check CSV.
+    DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Long_fuzz_run_with_a_fresh_seed [SKIP]
+      Set DCL_M08_FUZZ_SECONDS to run the long parser fuzzing.
+    DCL.Cryptography.Tests.Encryption.ContainerLargeTests.Ten_mebibyte_round_trip(mode: DclInsideAead, aead: Aes256Gcm, slow: True) [SKIP]
+      Set DCL_RUN_M07_LARGE=1 to run the 10 MiB DCL-layer M07 tests.
+    DCL.Cryptography.Tests.Encryption.ContainerLargeTests.Ten_mebibyte_round_trip(mode: DclInsideAead, aead: ChaCha20Poly1305, slow: True) [SKIP]
+      Set DCL_RUN_M07_LARGE=1 to run the 10 MiB DCL-layer M07 tests.
+    DCL.Cryptography.Tests.Experiments.M06MultiRoundWindowsTests.Windows_of_V4_profiles_in_both_directions [SKIP]
+      Set DCL_RUN_M06_WINDOWS=1 to run the M06 multi-round window experiment.
+    DCL.Cryptography.Tests.KeyManagement.KeyScheduleTimingDump.Time_the_key_schedule_steps [SKIP]
+      Set DCL_M07_KS_TIMING=<file> to time the key schedule.
+    DCL.Cryptography.Tests.Cli.CliBehaviourTests.Keygen_restricts_the_key_file_to_the_current_user_with_a_protected_ACL [SKIP]
+      Windows ACL check.
+    DCL.Cryptography.Tests.Cli.CliBehaviourTests.A_read_only_destination_directory_makes_the_command_fail_cleanly [SKIP]
+      Uses a Windows deny ACL to simulate a read-only directory.
+    DCL.Cryptography.Tests.Cli.CliHardeningTests.A_device_or_directory_as_input_or_key_gives_exit_2_and_a_clear_message(input: "NUL") [SKIP]
+      NUL, CON and COM1 are ordinary file names on Unix.
+    DCL.Cryptography.Tests.Cli.CliHardeningTests.A_device_or_directory_as_input_or_key_gives_exit_2_and_a_clear_message(input: "nul.txt") [SKIP]
+      NUL, CON and COM1 are ordinary file names on Unix.
+    DCL.Cryptography.Tests.Cli.CliHardeningTests.A_device_or_directory_as_input_or_key_gives_exit_2_and_a_clear_message(input: "CON") [SKIP]
+      NUL, CON and COM1 are ordinary file names on Unix.
+    DCL.Cryptography.Tests.Cli.CliHardeningTests.A_device_or_directory_as_input_or_key_gives_exit_2_and_a_clear_message(input: "COM1") [SKIP]
+      NUL, CON and COM1 are ordinary file names on Unix.
+    DCL.Cryptography.Tests.Cli.CliHardeningTests.A_key_file_readable_by_other_accounts_triggers_a_warning_and_a_keygen_key_does_not [SKIP]
+      Windows ACL check.
+    DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Differential_corpus_of_the_Python_reference_gives_identical_reasons [SKIP]
+      Set DCL_M08_FUZZ_FILE to a corpus of dcl_container_reference.py --fuzz-cases.
+    DCL.Cryptography.Tests.Cli.CliM08Tests.Windows_ACLs_that_are_missing_inherited_or_shared_are_not_owner_only [SKIP]
+      Windows ACLs.
+  Finished:    DCL.Cryptography.Tests (ID = 'fc361ba1c59571f7e56fdaf37bacac92b711b99c8cc9e49a079bb71de7f45a1a')
+=== TEST EXECUTION SUMMARY ===
+   DCL.Cryptography.Tests  Total: 1005, Errors: 0, Failed: 0, Skipped: 26, Not Run: 0, Time: 24.323s

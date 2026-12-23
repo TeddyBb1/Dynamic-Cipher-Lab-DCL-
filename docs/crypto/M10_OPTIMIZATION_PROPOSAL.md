@@ -1,6 +1,6 @@
 # M10 optimization proposal: DCL-128 throughput
 
-Status: proposal, based on the M09 profiling pass. Nothing here is implemented. The cipher, the generator and the `.dcl` format do not change: every optimization must give byte-identical output on all existing vectors (M07 engine vectors, M08 container vectors, generator golden vectors).
+Status: implemented in M10 (M10_REPORT.md, M10_OPTIMIZATION_RESULTS.md); the text below is the M09 proposal, kept unchanged. Priority 1 was implemented with a bit-linear form instead of the two prototypes; it is faster than both. The cipher, the generator and the `.dcl` format do not change: every optimization must give byte-identical output on all existing vectors (M07 engine vectors, M08 container vectors, generator golden vectors).
 
 ## 1. Baseline (measured in M09)
 

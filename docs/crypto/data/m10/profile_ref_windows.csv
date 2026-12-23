@@ -1,0 +1,33 @@
+item,ns_per_block_median,ns_min,ns_max,note
+"step XorRoundKey Forward",57.5,56.4,91.5,"one call, round-0 parameters"
+"step XorRoundKey Inverse",62.6,60.7,64.7,"one call, round-0 parameters"
+"step SubstituteBytes Forward",67.2,64.2,70.3,"one call, round-0 parameters"
+"step SubstituteBytes Inverse",66.8,66.2,68.0,"one call, round-0 parameters"
+"step PermuteBytes Forward",13.6,13.5,14.3,"one call, round-0 parameters"
+"step PermuteBytes Inverse",17.6,17.5,17.7,"one call, round-0 parameters"
+"step RotateWords32 Forward",73.5,72.7,74.8,"one call, round-0 parameters"
+"step RotateWords32 Inverse",76.7,75.4,81.6,"one call, round-0 parameters"
+"step MixColumnsGf256 Forward",1785.9,1775.0,2409.3,"one call, round-0 parameters"
+"step MixColumnsGf256 Inverse",1728.1,1700.7,1753.6,"one call, round-0 parameters"
+"real steps XorRoundKey Forward, changing block: mean ns over its 8 instances (min 8, max 707)",121.0,,,derived
+"real steps SubstituteBytes Forward, changing block: mean ns over its 8 instances (min 8, max 71)",44.5,,,derived
+"real steps MixColumnsGf256 Forward, changing block: mean ns over its 8 instances (min 1788, max 1934)",1837.6,,,derived
+"real steps PermuteBytes Forward, changing block: mean ns over its 8 instances (min 9, max 33)",15.3,,,derived
+"real steps RotateWords32 Forward, changing block: mean ns over its 8 instances (min 5, max 79)",52.2,,,derived
+"sum of the 5 steps of one round (Forward)",1997.7,,,derived
+"pipeline Forward, 8 rounds",19354.3,19226.3,19770.1,"40 steps through the interface"
+"pipeline Inverse, 8 rounds",18735.2,18677.2,19360.3,"40 steps through the interface"
+"pipeline Forward minus 8 x the step sum (dispatch and checks)",3372.8,,,derived
+"share of XorRoundKey.Forward in 8 x step sum (percent)",2.9,,,derived
+"share of SubstituteBytes.Forward in 8 x step sum (percent)",3.4,,,derived
+"share of PermuteBytes.Forward in 8 x step sum (percent)",0.7,,,derived
+"share of RotateWords32.Forward in 8 x step sum (percent)",3.7,,,derived
+"share of MixColumnsGf256.Forward in 8 x step sum (percent)",89.4,,,derived
+"bytes allocated per pipeline Forward (100,000 calls)",0.0,,,derived
+"container encrypt 1 MiB, mode 2 (per block)",18595.5,18418.7,18987.5,"includes profile generation, key schedule, AEAD"
+"container decrypt 1 MiB, mode 2 (per block)",20145.1,19198.5,20303.5,"includes profile generation, key schedule, AEAD"
+"container encrypt 1 MiB, mode 1 (per block)",3.4,3.2,3.6,"AEAD only"
+"prototype A: MixColumns with 16 multiplication tables",103.7,92.0,111.8,"estimate only; same result as the library (checked); table index depends on data (cache timing)"
+"prototype B: MixColumns with a branch-free multiply",393.0,382.5,1317.0,"estimate only; same result as the library (checked); no data-dependent branch or index"
+"inverse of 65,536 independent blocks, 1 thread (per block)",19967.7,18844.1,20161.6,"sequential"
+"inverse of 65,536 independent blocks, 10 threads (per block)",2386.0,2321.7,2460.3,"estimate for parallel CBC decryption"

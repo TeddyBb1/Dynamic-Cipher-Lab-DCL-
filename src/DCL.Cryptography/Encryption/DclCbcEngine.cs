@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using DCL.Cryptography.Domain;
 using DCL.Cryptography.Transformations;
@@ -15,6 +16,18 @@ internal static class DclCbcEngine
 
     /// <summary>Blocks between two cancellation checks.</summary>
     public const int CancellationInterval = 4096;
+
+    /// <summary>Blocks per unit of parallel decryption (one chunk = one cancellation interval = 64 KiB).</summary>
+    internal const int ChunkBlocks = CancellationInterval;
+
+    /// <summary>Below this many blocks decryption stays on the calling thread (M10 measurement: the gain is small and threads cost more).</summary>
+    internal const int ParallelMinBlocks = 4 * ChunkBlocks;
+
+    /// <summary>Upper bound of decryption workers (bounded concurrency; M10 measurement).</summary>
+    internal const int MaxWorkers = 8;
+
+    /// <summary>Gets the number of workers used when the caller does not choose: half the logical processors, 1 to <see cref="MaxWorkers"/>.</summary>
+    internal static int DefaultWorkers => Math.Clamp(Environment.ProcessorCount / 2, 1, MaxWorkers);
 
     /// <summary>The padded length for a plaintext of <paramref name="plaintextLength"/> bytes: the next multiple of 16 strictly above it.</summary>
     public static int PaddedLength(int plaintextLength)
@@ -85,7 +98,17 @@ internal static class DclCbcEngine
     }
 
     /// <summary>CBC inverse without padding removal. <paramref name="destination"/> must have the length of <paramref name="payload"/>.</summary>
-    public static void DecryptBlocks(ExperimentalTransformationPipeline pipeline, ReadOnlySpan<byte> iv, ReadOnlySpan<byte> payload, Span<byte> destination, CancellationToken cancellationToken, Action<int>? checkpoint = null)
+    public static void DecryptBlocks(ExperimentalTransformationPipeline pipeline, ReadOnlySpan<byte> iv, ReadOnlySpan<byte> payload, Span<byte> destination, CancellationToken cancellationToken, Action<int>? checkpoint = null) =>
+        DecryptBlocks(pipeline, iv, payload, destination, cancellationToken, checkpoint, workers: 0);
+
+    /// <summary>
+    /// As the other overload, with <paramref name="workers"/> threads (0 = <see cref="DefaultWorkers"/>). CBC decryption has no dependency between blocks:
+    /// <c>P_i = D(C_i) XOR C_(i-1)</c>. Every worker count gives the same bytes. The calling thread copies each chunk and the ciphertext block before
+    /// it into a private buffer, the workers decrypt their buffers, and the calling thread copies the results in order. Cancellation and
+    /// <paramref name="checkpoint"/> run on the calling thread at the same block indices as the sequential loop. The private buffers are zeroed afterwards
+    /// and then shown to <paramref name="releasedBuffer"/> (test seam).
+    /// </summary>
+    internal static void DecryptBlocks(ExperimentalTransformationPipeline pipeline, ReadOnlySpan<byte> iv, ReadOnlySpan<byte> payload, Span<byte> destination, CancellationToken cancellationToken, Action<int>? checkpoint, int workers, Action<byte[]>? releasedBuffer = null)
     {
         ArgumentNullException.ThrowIfNull(pipeline);
         RequireIv(iv);
@@ -94,9 +117,17 @@ internal static class DclCbcEngine
             throw new ArgumentException("The payload must be a non-empty multiple of 16 bytes and the destination must have the same length.", nameof(payload));
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegative(workers);
         try
         {
             var blocks = payload.Length / BlockSize;
+            var w = workers == 0 ? DefaultWorkers : workers;
+            if (w > 1 && blocks >= ParallelMinBlocks)
+            {
+                DecryptParallel(pipeline, iv, payload, destination, cancellationToken, checkpoint, w, releasedBuffer);
+                return;
+            }
+
             for (var i = 0; i < blocks; i++)
             {
                 if (i % CancellationInterval == 0)
@@ -116,6 +147,75 @@ internal static class DclCbcEngine
         {
             CryptographicOperations.ZeroMemory(destination);
             throw;
+        }
+    }
+
+    private static void DecryptParallel(ExperimentalTransformationPipeline pipeline, ReadOnlySpan<byte> iv, ReadOnlySpan<byte> payload, Span<byte> destination, CancellationToken cancellationToken, Action<int>? checkpoint, int workers, Action<byte[]>? releasedBuffer)
+    {
+        var blocks = payload.Length / BlockSize;
+        var chunks = (blocks + ChunkBlocks - 1) / ChunkBlocks;
+        workers = Math.Min(workers, chunks);
+        var buffers = new byte[workers][]; // [previous ciphertext block | chunk]; never pooled, zeroed in finally
+        var counts = new int[workers];
+        try
+        {
+            for (var k = 0; k < workers; k++)
+            {
+                buffers[k] = new byte[(ChunkBlocks + 1) * BlockSize];
+            }
+
+            var options = new ParallelOptions { MaxDegreeOfParallelism = workers };
+            for (var first = 0; first < chunks; first += workers)
+            {
+                var batch = Math.Min(workers, chunks - first);
+                for (var k = 0; k < batch; k++)
+                {
+                    var start = (first + k) * ChunkBlocks;
+                    checkpoint?.Invoke(start);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    counts[k] = Math.Min(ChunkBlocks, blocks - start);
+                    (start == 0 ? iv : payload.Slice((start - 1) * BlockSize, BlockSize)).CopyTo(buffers[k]);
+                    payload.Slice(start * BlockSize, counts[k] * BlockSize).CopyTo(buffers[k].AsSpan(BlockSize));
+                }
+
+                try
+                {
+                    Parallel.For(0, batch, options, k => DecryptChunk(pipeline, buffers[k], counts[k]));
+                }
+                catch (AggregateException ex) when (ex.InnerExceptions.Count > 0)
+                {
+                    ExceptionDispatchInfo.Capture(ex.InnerExceptions[0]).Throw(); // same exception type as the sequential path
+                    throw;
+                }
+
+                for (var k = 0; k < batch; k++)
+                {
+                    var start = (first + k) * ChunkBlocks;
+                    buffers[k].AsSpan(BlockSize, counts[k] * BlockSize).CopyTo(destination.Slice(start * BlockSize, counts[k] * BlockSize));
+                }
+            }
+        }
+        finally
+        {
+            foreach (var buffer in buffers)
+            {
+                if (buffer is not null)
+                {
+                    CryptographicOperations.ZeroMemory(buffer);
+                    releasedBuffer?.Invoke(buffer);
+                }
+            }
+        }
+    }
+
+    /// <summary>Decrypts <paramref name="count"/> blocks at offset 16 of <paramref name="buffer"/> in place, last block first, so that each XOR still sees ciphertext.</summary>
+    private static void DecryptChunk(ExperimentalTransformationPipeline pipeline, byte[] buffer, int count)
+    {
+        for (var i = count - 1; i >= 0; i--)
+        {
+            var block = buffer.AsSpan((i + 1) * BlockSize, BlockSize);
+            pipeline.Inverse(block);
+            Xor(block, buffer.AsSpan(i * BlockSize, BlockSize));
         }
     }
 

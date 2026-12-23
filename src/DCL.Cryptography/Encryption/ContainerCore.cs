@@ -125,6 +125,15 @@ internal static class ContainerCore
                 // The authenticated payload is no longer needed: release it before the result is allocated (peak: input, work, result).
                 Release(context, "Decrypt.Release.payload", payload, payloadPooled);
                 payload = null;
+                if (!workPooled && plaintextLength == work.Length)
+                {
+                    // M10: an exact-size array that was never pooled already holds exactly the plaintext (mode 1 above the pooled limit):
+                    // hand it over instead of copying it into a third buffer. It is not zeroed: it is the caller's result.
+                    result = work;
+                    work = null;
+                    return result;
+                }
+
                 context.BufferObserver?.Invoke("Decrypt.AllocateResult", default);
                 result = new byte[plaintextLength];
                 work.AsSpan(0, plaintextLength).CopyTo(result);
@@ -132,7 +141,10 @@ internal static class ContainerCore
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                context.BufferObserver?.Invoke("Decrypt.Failure.work", work.AsSpan(0, length));
+                if (work is not null)
+                {
+                    context.BufferObserver?.Invoke("Decrypt.Failure.work", work.AsSpan(0, length));
+                }
                 if (result is not null)
                 {
                     CryptographicOperations.ZeroMemory(result);

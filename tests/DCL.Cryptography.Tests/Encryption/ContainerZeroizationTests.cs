@@ -148,15 +148,16 @@ public sealed class ContainerZeroizationTests
     }
 
     [Theory]
-    [InlineData(DclMode.AeadOnly)]
-    [InlineData(DclMode.DclInsideAead)]
-    public void Release_points_see_explicitly_zeroed_buffers_on_decrypt_verify_and_encrypt(DclMode mode)
+    [InlineData(DclMode.AeadOnly, 300)]
+    [InlineData(DclMode.DclInsideAead, 300)]
+    [InlineData(DclMode.AeadOnly, 4096)] // M10: a rented buffer of exactly the plaintext length is still released to the pool, never handed over
+    public void Release_points_see_explicitly_zeroed_buffers_on_decrypt_verify_and_encrypt(DclMode mode, int size)
     {
         var points = new Points();
-        var container = ContainerCore.Encrypt(points.Context(), Mk, Random(300), new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
+        var container = ContainerCore.Encrypt(points.Context(), Mk, Random(size), new EncryptionOptions(mode, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
         points.AssertZeroAt("Encrypt.Release.payload");
 
-        Assert.Equal(300, ContainerCore.Decrypt(points.Context(), Mk, container, DecryptionPolicy.Default, CancellationToken.None).Length);
+        Assert.Equal(size, ContainerCore.Decrypt(points.Context(), Mk, container, DecryptionPolicy.Default, CancellationToken.None).Length);
         points.AssertZeroAt("Decrypt.Release.payload");
         points.AssertZeroAt("Decrypt.Release.work");
 
@@ -223,8 +224,10 @@ public sealed class ContainerZeroizationTests
         Assert.Equal(2, scratch.Count);
         Assert.All(scratch, s => Assert.Equal(length, s.Length));
         points.AssertZeroAt("Decrypt.Release.payload");
-        points.AssertZeroAt("Decrypt.Release.work");
-        Assert.All(scratch, s => Assert.All(s, b => Assert.Equal(0, b))); // exact arrays are not pooled, so this is the explicit zeroing and nothing else
+        // M10: in mode 1 the exact-size work buffer is the result (no third copy), so it is handed over and not released.
+        Assert.Same(scratch[1], back);
+        Assert.Empty(points.At("Decrypt.Release.work"));
+        Assert.All(scratch[0], b => Assert.Equal(0, b)); // the payload: exact arrays are not pooled, so this is the explicit zeroing and nothing else
 
         scratch.Clear();
         Assert.Throws<DecryptionFailedException>(() => ContainerCore.Decrypt(points.Context(scratch: scratch), Mk, Flip(container, 200, 1), DecryptionPolicy.Default, CancellationToken.None));
@@ -234,12 +237,20 @@ public sealed class ContainerZeroizationTests
     [Fact]
     public void Peak_allocation_of_a_large_decrypt_stays_within_the_documented_bound()
     {
-        // m2: two exact-size scratch buffers plus the result: 3 x payload of fresh allocation, never the power-of-two rounding (128 MiB for 64 MiB + 16).
+        // m2: exact-size scratch buffers, never the power-of-two rounding (128 MiB for 64 MiB + 16). M10: in mode 1 the work buffer is the result,
+        // so 2 x payload; in mode 2 the result is a separate copy without the padding, so 3 x payload (plus the parallel chunk buffers, 8 x 64 KiB at most, allocated by the calling thread).
         var length = ContainerCore.PooledLimit + 16;
         var container = ContainerCore.Encrypt(ContainerContext.Production, Mk, new byte[length], new EncryptionOptions(DclMode.AeadOnly, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
         var before = GC.GetAllocatedBytesForCurrentThread();
         _ = ContainerCore.Decrypt(ContainerContext.Production, Mk, container, DecryptionPolicy.Default, CancellationToken.None);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.InRange(allocated, 3L * length, (3L * length) + (1024 * 1024));
+        Assert.InRange(allocated, 2L * length, (2L * length) + (1024 * 1024));
+
+        var dcl = ContainerCore.Encrypt(ContainerContext.Production, Mk, new byte[length], new EncryptionOptions(DclMode.DclInsideAead, AeadAlgorithm.Aes256Gcm), null, CancellationToken.None);
+        before = GC.GetAllocatedBytesForCurrentThread();
+        var back = ContainerCore.Decrypt(ContainerContext.Production, Mk, dcl, DecryptionPolicy.Default, CancellationToken.None);
+        allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(length, back.Length); // mode 2: the padding is removed, the buffer is never handed over
+        Assert.InRange(allocated, 3L * length, (3L * length) + (2 * 1024 * 1024));
     }
 }
