@@ -1,0 +1,521 @@
+{
+ "note": "Precomputed in M09 and M10 on one laptop (Intel i7-13650HX; Windows 11 and Ubuntu 22.04 in WSL2). Not measured by this page.",
+ "sources": {
+  "m09/m09_summary.json": "1833b2b0ccbd9c56",
+  "m10/ref_windows.csv": "0c89a36038a197da",
+  "m10/m10_windows.csv": "6c5db6a55b139756",
+  "m10/ref_linux.csv": "4c73cd6e049fd37d",
+  "m10/m10_linux.csv": "c17e71dc9993719c"
+ },
+ "avalanche": [
+  {
+   "config": "V4 study",
+   "rounds": [
+    {
+     "round": 1,
+     "instances": 256,
+     "weight_min": 15.96,
+     "weight_median": 16.06,
+     "weight_max": 16.15,
+     "flagged_m1": 256
+    },
+    {
+     "round": 2,
+     "instances": 256,
+     "weight_min": 15.96,
+     "weight_median": 48.12,
+     "weight_max": 64.33,
+     "flagged_m1": 140
+    },
+    {
+     "round": 3,
+     "instances": 256,
+     "weight_min": 32.0,
+     "weight_median": 63.98,
+     "weight_max": 64.1,
+     "flagged_m1": 70
+    },
+    {
+     "round": 4,
+     "instances": 256,
+     "weight_min": 31.93,
+     "weight_median": 64.0,
+     "weight_max": 64.09,
+     "flagged_m1": 26
+    },
+    {
+     "round": 5,
+     "instances": 256,
+     "weight_min": 52.01,
+     "weight_median": 64.0,
+     "weight_max": 64.12,
+     "flagged_m1": 7
+    },
+    {
+     "round": 6,
+     "instances": 256,
+     "weight_min": 55.95,
+     "weight_median": 64.0,
+     "weight_max": 64.1,
+     "flagged_m1": 2
+    },
+    {
+     "round": 7,
+     "instances": 256,
+     "weight_min": 63.91,
+     "weight_median": 64.0,
+     "weight_max": 64.1,
+     "flagged_m1": 1
+    },
+    {
+     "round": 8,
+     "instances": 256,
+     "weight_min": 63.92,
+     "weight_median": 64.0,
+     "weight_max": 64.1,
+     "flagged_m1": 0
+    }
+   ]
+  },
+  {
+   "config": "AES-128",
+   "rounds": [
+    {
+     "round": 1,
+     "instances": 32,
+     "weight_min": 16.19,
+     "weight_median": 16.22,
+     "weight_max": 16.26,
+     "flagged_m1": 32
+    },
+    {
+     "round": 2,
+     "instances": 32,
+     "weight_min": 64.13,
+     "weight_median": 64.25,
+     "weight_max": 64.36,
+     "flagged_m1": 0
+    },
+    {
+     "round": 3,
+     "instances": 32,
+     "weight_min": 63.95,
+     "weight_median": 63.99,
+     "weight_max": 64.05,
+     "flagged_m1": 0
+    },
+    {
+     "round": 4,
+     "instances": 32,
+     "weight_min": 63.94,
+     "weight_median": 64.01,
+     "weight_max": 64.08,
+     "flagged_m1": 0
+    },
+    {
+     "round": 5,
+     "instances": 32,
+     "weight_min": 63.91,
+     "weight_median": 64.0,
+     "weight_max": 64.05,
+     "flagged_m1": 0
+    },
+    {
+     "round": 6,
+     "instances": 32,
+     "weight_min": 63.95,
+     "weight_median": 64.0,
+     "weight_max": 64.06,
+     "flagged_m1": 0
+    },
+    {
+     "round": 7,
+     "instances": 32,
+     "weight_min": 63.93,
+     "weight_median": 64.0,
+     "weight_max": 64.06,
+     "flagged_m1": 0
+    },
+    {
+     "round": 8,
+     "instances": 32,
+     "weight_min": 63.93,
+     "weight_median": 64.0,
+     "weight_max": 64.09,
+     "flagged_m1": 0
+    },
+    {
+     "round": 9,
+     "instances": 32,
+     "weight_min": 63.95,
+     "weight_median": 64.0,
+     "weight_max": 64.07,
+     "flagged_m1": 0
+    },
+    {
+     "round": 10,
+     "instances": 32,
+     "weight_min": 63.94,
+     "weight_median": 64.01,
+     "weight_max": 64.06,
+     "flagged_m1": 0
+    }
+   ]
+  },
+  {
+   "config": "affine S-box",
+   "rounds": [
+    {
+     "round": 1,
+     "instances": 16,
+     "weight_min": 15.56,
+     "weight_median": 16.38,
+     "weight_max": 18.22,
+     "flagged_m1": 16
+    },
+    {
+     "round": 2,
+     "instances": 16,
+     "weight_min": 15.72,
+     "weight_median": 62.81,
+     "weight_max": 64.7,
+     "flagged_m1": 16
+    },
+    {
+     "round": 3,
+     "instances": 16,
+     "weight_min": 40.3,
+     "weight_median": 63.94,
+     "weight_max": 65.84,
+     "flagged_m1": 16
+    },
+    {
+     "round": 4,
+     "instances": 16,
+     "weight_min": 40.2,
+     "weight_median": 63.71,
+     "weight_max": 66.48,
+     "flagged_m1": 16
+    },
+    {
+     "round": 5,
+     "instances": 16,
+     "weight_min": 61.95,
+     "weight_median": 64.3,
+     "weight_max": 66.62,
+     "flagged_m1": 16
+    },
+    {
+     "round": 6,
+     "instances": 16,
+     "weight_min": 61.98,
+     "weight_median": 64.29,
+     "weight_max": 65.3,
+     "flagged_m1": 16
+    },
+    {
+     "round": 7,
+     "instances": 16,
+     "weight_min": 62.27,
+     "weight_median": 64.3,
+     "weight_max": 65.13,
+     "flagged_m1": 16
+    },
+    {
+     "round": 8,
+     "instances": 16,
+     "weight_min": 62.45,
+     "weight_median": 64.21,
+     "weight_max": 65.24,
+     "flagged_m1": 16
+    }
+   ]
+  },
+  {
+   "config": "no mixing",
+   "rounds": [
+    {
+     "round": 1,
+     "instances": 16,
+     "weight_min": 3.95,
+     "weight_median": 4.01,
+     "weight_max": 4.07,
+     "flagged_m1": 16
+    },
+    {
+     "round": 2,
+     "instances": 16,
+     "weight_min": 3.98,
+     "weight_median": 4.01,
+     "weight_max": 4.03,
+     "flagged_m1": 16
+    },
+    {
+     "round": 3,
+     "instances": 16,
+     "weight_min": 4.0,
+     "weight_median": 4.02,
+     "weight_max": 4.04,
+     "flagged_m1": 16
+    },
+    {
+     "round": 4,
+     "instances": 16,
+     "weight_min": 4.0,
+     "weight_median": 4.02,
+     "weight_max": 4.03,
+     "flagged_m1": 16
+    },
+    {
+     "round": 5,
+     "instances": 16,
+     "weight_min": 3.98,
+     "weight_median": 4.03,
+     "weight_max": 4.04,
+     "flagged_m1": 16
+    },
+    {
+     "round": 6,
+     "instances": 16,
+     "weight_min": 3.99,
+     "weight_median": 4.01,
+     "weight_max": 4.04,
+     "flagged_m1": 16
+    },
+    {
+     "round": 7,
+     "instances": 16,
+     "weight_min": 4.0,
+     "weight_median": 4.02,
+     "weight_max": 4.06,
+     "flagged_m1": 16
+    },
+    {
+     "round": 8,
+     "instances": 16,
+     "weight_min": 3.98,
+     "weight_median": 4.01,
+     "weight_max": 4.04,
+     "flagged_m1": 16
+    }
+   ]
+  },
+  {
+   "config": "slide",
+   "rounds": [
+    {
+     "round": 1,
+     "instances": 16,
+     "weight_min": 16.03,
+     "weight_median": 16.07,
+     "weight_max": 16.1,
+     "flagged_m1": 16
+    },
+    {
+     "round": 2,
+     "instances": 16,
+     "weight_min": 64.19,
+     "weight_median": 64.26,
+     "weight_max": 64.3,
+     "flagged_m1": 0
+    },
+    {
+     "round": 3,
+     "instances": 16,
+     "weight_min": 63.95,
+     "weight_median": 64.0,
+     "weight_max": 64.04,
+     "flagged_m1": 0
+    },
+    {
+     "round": 4,
+     "instances": 16,
+     "weight_min": 63.94,
+     "weight_median": 64.01,
+     "weight_max": 64.05,
+     "flagged_m1": 0
+    },
+    {
+     "round": 5,
+     "instances": 16,
+     "weight_min": 63.96,
+     "weight_median": 64.02,
+     "weight_max": 64.05,
+     "flagged_m1": 0
+    },
+    {
+     "round": 6,
+     "instances": 16,
+     "weight_min": 63.98,
+     "weight_median": 64.01,
+     "weight_max": 64.08,
+     "flagged_m1": 0
+    },
+    {
+     "round": 7,
+     "instances": 16,
+     "weight_min": 63.96,
+     "weight_median": 64.0,
+     "weight_max": 64.06,
+     "flagged_m1": 0
+    },
+    {
+     "round": 8,
+     "instances": 16,
+     "weight_min": 63.97,
+     "weight_median": 64.0,
+     "weight_max": 64.06,
+     "flagged_m1": 0
+    }
+   ]
+  }
+ ],
+ "verdicts": {
+  "M1": {
+   "affine": "distinguishes",
+   "nomix": "distinguishes",
+   "slide": "missed",
+   "v4-1": "distinguishes",
+   "v4-2": "inconclusive",
+   "v4-3": "inconclusive"
+  },
+  "M2": {
+   "affine": "distinguishes",
+   "nomix": "distinguishes",
+   "slide": "missed",
+   "v4-1": "distinguishes",
+   "v4-2": "inconclusive",
+   "v4-3": "inconclusive"
+  },
+  "M3": {
+   "affine": "missed",
+   "nomix": "distinguishes",
+   "slide": "missed",
+   "v4-1": "distinguishes",
+   "v4-2": "inconclusive",
+   "v4-3": "inconclusive"
+  },
+  "M4": {
+   "affine": "distinguishes",
+   "nomix": "distinguishes",
+   "slide": "missed",
+   "v4-1": "distinguishes",
+   "v4-2": "distinguishes",
+   "v4-3": "inconclusive"
+  },
+  "M5": {
+   "affine": "distinguishes",
+   "nomix": "missed",
+   "slide": "missed",
+   "v4-1": "missed",
+   "v4-2": "missed",
+   "v4-3": "missed"
+  },
+  "M6": {
+   "affine": "missed",
+   "nomix": "missed",
+   "slide": "distinguishes",
+   "v4-1": "n/a",
+   "v4-2": "n/a",
+   "v4-3": "n/a"
+  }
+ },
+ "throughput": [
+  {
+   "system": "windows",
+   "bytes": 65536,
+   "dcl_encrypt_m09": 0.781,
+   "dcl_encrypt_m10": 23.732,
+   "aes_encrypt_m10": 3531.073,
+   "chacha_encrypt_m10": 334.762,
+   "dcl_decrypt_m09": 0.799,
+   "dcl_decrypt_m10": 21.049,
+   "aes_decrypt_m10": 2880.184,
+   "chacha_decrypt_m10": 313.44
+  },
+  {
+   "system": "windows",
+   "bytes": 1048576,
+   "dcl_encrypt_m09": 0.784,
+   "dcl_encrypt_m10": 28.231,
+   "aes_encrypt_m10": 2913.753,
+   "chacha_encrypt_m10": 371.471,
+   "dcl_decrypt_m09": 0.788,
+   "dcl_decrypt_m10": 96.214,
+   "aes_decrypt_m10": 2341.92,
+   "chacha_decrypt_m10": 390.503
+  },
+  {
+   "system": "windows",
+   "bytes": 10485760,
+   "dcl_encrypt_m09": 0.705,
+   "dcl_encrypt_m10": 30.017,
+   "aes_encrypt_m10": 2461.054,
+   "chacha_encrypt_m10": 396.212,
+   "dcl_decrypt_m09": 0.788,
+   "dcl_decrypt_m10": 123.921,
+   "aes_decrypt_m10": 1736.654,
+   "chacha_decrypt_m10": 373.903
+  },
+  {
+   "system": "windows",
+   "bytes": 67108864,
+   "dcl_encrypt_m09": null,
+   "dcl_encrypt_m10": 32.511,
+   "aes_encrypt_m10": 3048.258,
+   "chacha_encrypt_m10": 445.515,
+   "dcl_decrypt_m09": null,
+   "dcl_decrypt_m10": 121.235,
+   "aes_decrypt_m10": 3968.722,
+   "chacha_decrypt_m10": 426.599
+  },
+  {
+   "system": "linux",
+   "bytes": 65536,
+   "dcl_encrypt_m09": 0.653,
+   "dcl_encrypt_m10": 29.296,
+   "aes_encrypt_m10": 3125.0,
+   "chacha_encrypt_m10": 1740.947,
+   "dcl_decrypt_m09": 0.66,
+   "dcl_decrypt_m10": 28.361,
+   "aes_decrypt_m10": 2990.431,
+   "chacha_decrypt_m10": 1689.189
+  },
+  {
+   "system": "linux",
+   "bytes": 1048576,
+   "dcl_encrypt_m09": 0.675,
+   "dcl_encrypt_m10": 34.68,
+   "aes_encrypt_m10": 2339.729,
+   "chacha_encrypt_m10": 1827.819,
+   "dcl_decrypt_m09": 0.726,
+   "dcl_decrypt_m10": 123.443,
+   "aes_decrypt_m10": 3002.101,
+   "chacha_decrypt_m10": 1697.217
+  },
+  {
+   "system": "linux",
+   "bytes": 10485760,
+   "dcl_encrypt_m09": 0.738,
+   "dcl_encrypt_m10": 34.586,
+   "aes_encrypt_m10": 2065.39,
+   "chacha_encrypt_m10": 1401.994,
+   "dcl_decrypt_m09": 0.775,
+   "dcl_decrypt_m10": 115.962,
+   "aes_decrypt_m10": 1380.262,
+   "chacha_decrypt_m10": 1195.386
+  },
+  {
+   "system": "linux",
+   "bytes": 67108864,
+   "dcl_encrypt_m09": null,
+   "dcl_encrypt_m10": 32.499,
+   "aes_encrypt_m10": 2799.381,
+   "chacha_encrypt_m10": 1678.257,
+   "dcl_decrypt_m09": null,
+   "dcl_decrypt_m10": 126.263,
+   "aes_decrypt_m10": 3522.212,
+   "chacha_decrypt_m10": 1882.746
+  }
+ ]
+}

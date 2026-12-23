@@ -1,0 +1,124 @@
+PASS  roundtrip notes-ro.txt aead/aes: key file is 32 bytes
+PASS  roundtrip notes-ro.txt aead/aes: container named <file>.dcl  [notes-ro.txt.dcl]
+PASS  roundtrip notes-ro.txt aead/aes: recovered byte-for-byte (SHA-256)  [881e22539b3bdddd vs 881e22539b3bdddd]
+PASS  roundtrip notes-ro.txt aead/aes: SHA-256 shown in the page matches
+PASS  roundtrip notes-ro.txt dcl/chacha: key file is 32 bytes
+PASS  roundtrip notes-ro.txt dcl/chacha: container named <file>.dcl  [notes-ro.txt.dcl]
+PASS  roundtrip notes-ro.txt dcl/chacha: recovered byte-for-byte (SHA-256)  [881e22539b3bdddd vs 881e22539b3bdddd]
+PASS  roundtrip notes-ro.txt dcl/chacha: SHA-256 shown in the page matches
+PASS  roundtrip image.png aead/aes: key file is 32 bytes
+PASS  roundtrip image.png aead/aes: container named <file>.dcl  [image.png.dcl]
+PASS  roundtrip image.png aead/aes: recovered byte-for-byte (SHA-256)  [4b7cb59a68b6b27b vs 4b7cb59a68b6b27b]
+PASS  roundtrip image.png aead/aes: SHA-256 shown in the page matches
+PASS  roundtrip image.png dcl/chacha: key file is 32 bytes
+PASS  roundtrip image.png dcl/chacha: container named <file>.dcl  [image.png.dcl]
+PASS  roundtrip image.png dcl/chacha: recovered byte-for-byte (SHA-256)  [4b7cb59a68b6b27b vs 4b7cb59a68b6b27b]
+PASS  roundtrip image.png dcl/chacha: SHA-256 shown in the page matches
+PASS  roundtrip photo.jpg aead/aes: key file is 32 bytes
+PASS  roundtrip photo.jpg aead/aes: container named <file>.dcl  [photo.jpg.dcl]
+PASS  roundtrip photo.jpg aead/aes: recovered byte-for-byte (SHA-256)  [8fe86c30b7e33e0b vs 8fe86c30b7e33e0b]
+PASS  roundtrip photo.jpg aead/aes: SHA-256 shown in the page matches
+PASS  roundtrip photo.jpg dcl/chacha: key file is 32 bytes
+PASS  roundtrip photo.jpg dcl/chacha: container named <file>.dcl  [photo.jpg.dcl]
+PASS  roundtrip photo.jpg dcl/chacha: recovered byte-for-byte (SHA-256)  [8fe86c30b7e33e0b vs 8fe86c30b7e33e0b]
+PASS  roundtrip photo.jpg dcl/chacha: SHA-256 shown in the page matches
+PASS  roundtrip document.pdf aead/aes: key file is 32 bytes
+PASS  roundtrip document.pdf aead/aes: container named <file>.dcl  [document.pdf.dcl]
+PASS  roundtrip document.pdf aead/aes: recovered byte-for-byte (SHA-256)  [793f7550902adb06 vs 793f7550902adb06]
+PASS  roundtrip document.pdf aead/aes: SHA-256 shown in the page matches
+PASS  roundtrip document.pdf dcl/chacha: key file is 32 bytes
+PASS  roundtrip document.pdf dcl/chacha: container named <file>.dcl  [document.pdf.dcl]
+PASS  roundtrip document.pdf dcl/chacha: recovered byte-for-byte (SHA-256)  [793f7550902adb06 vs 793f7550902adb06]
+PASS  roundtrip document.pdf dcl/chacha: SHA-256 shown in the page matches
+PASS  roundtrip archive.zip aead/aes: key file is 32 bytes
+PASS  roundtrip archive.zip aead/aes: container named <file>.dcl  [archive.zip.dcl]
+PASS  roundtrip archive.zip aead/aes: recovered byte-for-byte (SHA-256)  [3e505c414fbb0d09 vs 3e505c414fbb0d09]
+PASS  roundtrip archive.zip aead/aes: SHA-256 shown in the page matches
+PASS  roundtrip archive.zip dcl/chacha: key file is 32 bytes
+PASS  roundtrip archive.zip dcl/chacha: container named <file>.dcl  [archive.zip.dcl]
+PASS  roundtrip archive.zip dcl/chacha: recovered byte-for-byte (SHA-256)  [3e505c414fbb0d09 vs 3e505c414fbb0d09]
+PASS  roundtrip archive.zip dcl/chacha: SHA-256 shown in the page matches
+PASS  roundtrip empty.bin aead/chacha: key file is 32 bytes
+PASS  roundtrip empty.bin aead/chacha: container named <file>.dcl  [empty.bin.dcl]
+PASS  roundtrip empty.bin aead/chacha: recovered byte-for-byte (SHA-256)  [e3b0c44298fc1c14 vs e3b0c44298fc1c14]
+PASS  roundtrip empty.bin aead/chacha: SHA-256 shown in the page matches
+PASS  roundtrip empty.bin dcl/aes: key file is 32 bytes
+PASS  roundtrip empty.bin dcl/aes: container named <file>.dcl  [empty.bin.dcl]
+PASS  roundtrip empty.bin dcl/aes: recovered byte-for-byte (SHA-256)  [e3b0c44298fc1c14 vs e3b0c44298fc1c14]
+PASS  roundtrip empty.bin dcl/aes: SHA-256 shown in the page matches
+PASS  roundtrip one-mib.bin dcl/aes: key file is 32 bytes
+PASS  roundtrip one-mib.bin dcl/aes: container named <file>.dcl  [one-mib.bin.dcl]
+PASS  roundtrip one-mib.bin dcl/aes: recovered byte-for-byte (SHA-256)  [8639880eec460613 vs 8639880eec460613]
+PASS  roundtrip one-mib.bin dcl/aes: SHA-256 shown in the page matches
+PASS  roundtrip ten-mib.bin aead/aes: key file is 32 bytes
+PASS  roundtrip ten-mib.bin aead/aes: container named <file>.dcl  [ten-mib.bin.dcl]
+PASS  roundtrip ten-mib.bin aead/aes: recovered byte-for-byte (SHA-256)  [37961d736a55a992 vs 37961d736a55a992]
+PASS  roundtrip ten-mib.bin aead/aes: SHA-256 shown in the page matches
+PASS  roundtrip ten-mib.bin dcl/chacha: key file is 32 bytes
+PASS  roundtrip ten-mib.bin dcl/chacha: container named <file>.dcl  [ten-mib.bin.dcl]
+PASS  roundtrip ten-mib.bin dcl/chacha: recovered byte-for-byte (SHA-256)  [37961d736a55a992 vs 37961d736a55a992]
+PASS  roundtrip ten-mib.bin dcl/chacha: SHA-256 shown in the page matches
+PASS  rejection wrong key: "Decryption failed" shown
+PASS  rejection wrong key: no download button and no download
+PASS  rejection wrong key: states that no data was released
+PASS  rejection modified header (salt): "Decryption failed" shown
+PASS  rejection modified header (salt): no download button and no download
+PASS  rejection modified header (salt): states that no data was released
+PASS  rejection modified ciphertext: "Decryption failed" shown
+PASS  rejection modified ciphertext: no download button and no download
+PASS  rejection modified ciphertext: states that no data was released
+PASS  rejection modified tag: "Decryption failed" shown
+PASS  rejection modified tag: no download button and no download
+PASS  rejection modified tag: states that no data was released
+PASS  rejection truncated container: "Not a valid .dcl container" shown
+PASS  rejection truncated container: no download button and no download
+PASS  rejection truncated container: reason shown  [reason: TotalLength]
+PASS  rejection unknown version: "Not a valid .dcl container" shown
+PASS  rejection unknown version: no download button and no download
+PASS  rejection unknown version: reason shown  [reason: Version]
+PASS  rejection unknown algorithm id: "Not a valid .dcl container" shown
+PASS  rejection unknown algorithm id: no download button and no download
+PASS  rejection unknown algorithm id: reason shown  [reason: AeadId]
+PASS  verify: authentic container reported authentic
+PASS  verify: wrong key reported not authentic, without plaintext
+PASS  inspect: only the header is sent, with the total length
+PASS  inspect: mode, algorithm, generator and seed shown
+PASS  inspect: verification upgrades the header to authenticated
+PASS  profile: opened with the container seed  [dfbadfd2a44bda67]
+PASS  profile: 8 rounds x 5 real transformations
+PASS  profile: S-box table has 256 entries
+PASS  profile: no subkey value is shown
+PASS  oversize: refused in the page with the limit stated  [too-big.bin is 64.0 MiB; the limit is Up to 64 MiB. Nothing was uploaded.]
+PASS  oversize: nothing uploaded
+PASS  oversize: encrypt stays disabled
+PASS  key file of 31 bytes refused
+PASS  progress is indeterminate (no percentage)  [Encrypting (experimental mode)… 0.6 ms Progress is not measured inside one opera]
+PASS  cancel: "Cancelled" shown, no download offered
+PASS  cancel: server accepts the next operation
+PASS  concurrent: both encryptions completed
+PASS  cli container decrypted in the browser, byte-for-byte
+PASS  browser container decrypted by the CLI, byte-for-byte
+PASS  keyboard: arrow keys move between operations
+PASS  keyboard: Tab reaches the file chooser next  [Choose a file]
+PASS  keyboard: focus is visible  [solid]
+PASS  keyboard: arrow keys move in the profile map
+PASS  keyboard: skip link is the first stop
+PASS  responsive desktop /files: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive desktop /profile: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive desktop /research: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive desktop /guide: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive tablet /files: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive tablet /profile: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive tablet /research: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive tablet /guide: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive mobile /files: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive mobile /profile: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive mobile /research: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive mobile /guide: no horizontal overflow  [{"doc":0,"main":0}]
+PASS  responsive mobile: menu opens the routes
+PASS  privacy: every request went to the local server  [127.0.0.1:5288]
+PASS  privacy: no key in any URL
+PASS  privacy: every API POST carried the client header
+PASS  privacy: no localStorage, sessionStorage or cookie  [{"local":0,"session":0,"cookie":""}]
+PASS  no application console or page errors (only the deliberate 422 rejections)  [7 deliberate 422 logs; ]
+M11 browser E2E: 123 passed, 0 failed, 123 checks, 27.4 s; headless Chrome (Playwright 1.66.1), base http://127.0.0.1:5288/

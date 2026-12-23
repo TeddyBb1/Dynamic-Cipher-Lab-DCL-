@@ -1,0 +1,24 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  /* surfaces & ink */
+  --paper: #e3e7e4; --sheet: #edf0ed; --ink: #121719; --ink-2: #3f4a4d; --rule: #b8c0bc; --rule-2: #cfd5d1;
+  /* operations: colour = which transformation. Always paired with a letter + glyph. */
+  --op-s: #c0391d; --op-p: #14788a; --op-r: #4f7a1f; --op-m: #8a3a6a;
+  --op-s-t: #a93519; --op-p-t: #0f6071; --op-r-t: #44681f; --op-m-t: #7a3160; /* text-safe variants */
+  /* simulation marker only */
+  --sim-bg: #fff4dc; --sim-fg: #7a4e0a;
+  /* state */
+  --focus: #121719;
+  /* type */
+  --ui: "Archivo Variable", system-ui, sans-serif;
+  --data: "JetBrains Mono Variable", ui-monospace, monospace;
+  --prose: var(--ui);
+  --bar-h: 44px;
+  --col-l: 288px; --col-r: 328px;
+}
+.op-s { --op: var(--op-s); --op-t: var(--op-s-t); }
+.op-p { --op: var(--op-p); --op-t: var(--op-p-t); }
+.op-r { --op: var(--op-r); --op-t: var(--op-r-t); }
+.op-m { --op: var(--op-m); --op-t: var(--op-m-t); }
