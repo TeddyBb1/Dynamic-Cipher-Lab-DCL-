@@ -1,4 +1,4 @@
-# DCL web API contract (M11, version 0.11.0)
+# DCL web API contract (application version 1.0.0)
 
 The server is `src/DCL.Api` (ASP.NET Core, .NET 10). By default it listens on `http://127.0.0.1:5288` only, and it serves the UI from the same origin. All cryptography is done by `DCL.Cryptography` (`DclContainer`); the API adds no cryptography.
 
