@@ -1,2 +1,3 @@
 # Compared byte for byte by tools/research/dcl_container_reference.py --check
 docs/crypto/vectors/*.json -text
+*.sh text eol=lf

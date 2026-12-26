@@ -1,0 +1,8 @@
+Behaviour of commit dc8f069 before the fixes, observed on 2026-12-26 (Windows 11).
+
+S-1  POST with Origin: http://evil.example, Sec-Fetch-Site: cross-site and no X-DCL-Client header
+     /api/keys -> 403, Cache-Control: no-store      /API/keys -> 200, no Cache-Control      /Api/keys -> 200, no Cache-Control
+     GET /api/profile/sample (cross-site) -> 403    GET /API/profile/sample (cross-site) -> 200
+S-2  dcl-web --urls http://127.0.0.1:5311 --Kestrel:Endpoints:Http:Url=http://0.0.0.0:5312
+     "Overriding address(es) 'http://127.0.0.1:5311' ... Now listening on: http://0.0.0.0:5312"
+U-1  scripts/start-web.ps1 on a computer with only .NET runtimes on PATH and the SDK in ~/.dotnet: exit code 155, "Download a .NET SDK"

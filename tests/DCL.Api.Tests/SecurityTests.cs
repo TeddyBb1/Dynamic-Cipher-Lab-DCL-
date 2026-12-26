@@ -60,6 +60,39 @@ public sealed class SecurityTests(ServerFixture server) : IClassFixture<ServerFi
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    /// <summary>S-1: routing ignores case, so /API/keys reaches the same endpoint and must meet the same rules.</summary>
+    [Theory]
+    [InlineData("POST", "/API/keys")]
+    [InlineData("POST", "/Api/Encrypt")]
+    [InlineData("GET", "/API/profile/sample")]
+    [InlineData("GET", "/aPi/info")]
+    public async Task CrossOriginRulesIgnoreThePathCase(string method, string path)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+        request.Headers.Add("Origin", "http://evil.example");
+        request.Headers.Add("Sec-Fetch-Site", "cross-site");
+        using var response = await server.Client.SendAsync(request, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
+
+        // Without any browser header, a write still needs the client header.
+        if (method == "POST")
+        {
+            using var bare = await server.Client.SendAsync(Api.Request(path, [], clientHeader: false), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Forbidden, bare.StatusCode);
+        }
+    }
+
+    /// <summary>S-2: Kestrel's own configuration section would replace the checked address.</summary>
+    [Theory]
+    [InlineData("http://0.0.0.0:5288")]
+    [InlineData("http://127.0.0.1:5288")]
+    public void KestrelEndpointConfigurationIsRefusedAtStartup(string url)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Program.Build(["--urls", "http://127.0.0.1:0", "--Kestrel:Endpoints:Http:Url=" + url]));
+        Assert.Contains("loopback", ex.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task SameOriginBrowserWriteIsAccepted()
     {

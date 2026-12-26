@@ -3,8 +3,8 @@
 The server is `src/DCL.Api` (ASP.NET Core, .NET 10). By default it listens on `http://127.0.0.1:5288` only, and it serves the UI from the same origin. All cryptography is done by `DCL.Cryptography` (`DclContainer`); the API adds no cryptography.
 
 ## Common rules
-- **Host.** Requests must name `localhost`, `127.0.0.1` or `[::1]`; any other Host gets 400 `bad_host` (DNS-rebinding protection). Listening on a non-loopback address is refused at startup unless `Dcl:AllowRemote=true`.
-- **Writes.** Every `POST /api/*` must carry `X-DCL-Client: web`.
+- **Host.** Requests must name `localhost`, `127.0.0.1` or `[::1]`; any other Host gets 400 `bad_host` (DNS-rebinding protection). Listening on a non-loopback address, or any `Kestrel:Endpoints` configuration, is refused at startup unless `Dcl:AllowRemote=true`.
+- **Writes.** Every `POST /api/*` must carry `X-DCL-Client: web`. Paths are matched without regard to letter case, and so are these rules.
   - If an `Origin` header is present, it must equal the server's own scheme, host and port.
   - On any `/api` request, a `Sec-Fetch-Site` header must be `same-origin` or `none`.
   - Otherwise the answer is 403 `cross_origin`. The server never answers CORS preflights.

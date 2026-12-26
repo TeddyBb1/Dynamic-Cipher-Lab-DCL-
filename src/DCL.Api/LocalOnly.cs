@@ -37,6 +37,18 @@ internal static class LocalOnly
         }
     }
 
+    /// <summary>
+    /// Throws if endpoints are configured in the Kestrel section (appsettings.json, environment or command line): Kestrel would bind those instead of the checked
+    /// <c>urls</c> value, on any address (S-2).
+    /// </summary>
+    public static void RefuseKestrelEndpoints(IConfiguration configuration, bool allowRemote)
+    {
+        if (!allowRemote && configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
+        {
+            throw new InvalidOperationException("Refusing the Kestrel:Endpoints configuration: it replaces the loopback-only address. Use --urls with a loopback address.");
+        }
+    }
+
     /// <summary>Whether a host name or literal is loopback.</summary>
     public static bool IsLoopbackHost(string host)
     {
@@ -68,7 +80,7 @@ internal static class LocalOnly
             return;
         }
 
-        if (request.Path.StartsWithSegments("/api", StringComparison.Ordinal))
+        if (request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)) // routing ignores case, so this rule must too (S-1)
         {
             response.Headers.CacheControl = "no-store";
             var site = request.Headers["Sec-Fetch-Site"].ToString();

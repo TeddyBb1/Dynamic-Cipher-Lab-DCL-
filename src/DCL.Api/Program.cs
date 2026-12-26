@@ -31,10 +31,16 @@ public static class Program
         var maxConcurrent = Math.Clamp(builder.Configuration.GetValue("Dcl:MaxConcurrentOperations", 2), 1, 8);
         var urls = (builder.Configuration["urls"] ?? DefaultUrl).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         LocalOnly.RequireLoopbackUrls(urls, allowRemote);
+        LocalOnly.RefuseKestrelEndpoints(builder.Configuration, allowRemote);
         builder.WebHost.UseUrls(urls);
 
         builder.WebHost.ConfigureKestrel(k =>
         {
+            if (!allowRemote)
+            {
+                k.Configure(); // detach the default loader, which would also bind endpoints added to the configuration file while the server runs
+            }
+
             k.AddServerHeader = false;
             k.Limits.MaxRequestBodySize = FileCryptoService.KeyLength + ContainerLimits.MaxContainerLength;
             k.Limits.MinRequestBodyDataRate = new MinDataRate(bytesPerSecond: 64 * 1024, gracePeriod: TimeSpan.FromSeconds(10));
