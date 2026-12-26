@@ -46,9 +46,9 @@ On Linux, M10: mode 2 takes 2.20 s to encrypt and 0.97 s to decrypt; mode 1 take
 | Mode 1, median MiB/s, 1 MiB to 64 MiB | Windows | Linux |
 | :--- | ---: | ---: |
 | AES-256-GCM encrypt / decrypt | 2,461 to 3,048 / 1,737 to 3,969 | 2,065 to 2,799 / 1,380 to 3,522 |
-| ChaCha20-Poly1305 encrypt / decrypt | 425 to 471 / 419 to 483 | 1,402 to 1,828 / 1,195 to 1,883 |
+| ChaCha20-Poly1305 encrypt / decrypt | 371 to 446 / 374 to 427 | 1,402 to 1,828 / 1,195 to 1,883 |
 
-Mode 2 is still about 80 to 95 times slower than AES-GCM alone when encrypting, and about 15 to 35 times slower when decrypting (10 MiB and 64 MiB). ChaCha20-Poly1305 is about 3 to 4 times slower on Windows than on Linux in this .NET build; the cause was not investigated (it is the platform's implementation, not DCL code).
+Mode 2 is still about 80 to 95 times slower than AES-GCM alone when encrypting, and about 15 to 35 times slower when decrypting (10 MiB and 64 MiB). ChaCha20-Poly1305 is about 3 to 5 times slower on Windows than on Linux in this .NET build; the cause was not investigated (it is the platform's implementation, not DCL code).
 
 ### Fixed cost and first call
 
