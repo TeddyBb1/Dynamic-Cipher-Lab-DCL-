@@ -3,6 +3,8 @@
 **Commit base:** `b44e787`.
 **Result:** a local web application that encrypts, decrypts, verifies and inspects files with the real M10 library, in both modes and with both AEADs, plus a Lab with real Generator V4 data. D-12 and D-13 are closed. The library, the CLI and the `.dcl` format are unchanged.
 
+**Two passes.** Commit `dc8f069` (2026-12-23) built the application. A completion pass on 2026-12-26 re-checked it against the protocol and fixed the defects in section 5.1. Results below are from the final code, except where a date says otherwise.
+
 ## 1. D-12 and D-13 closure
 **The fix.** `tools/research/m09_schema.py` is a new strict reader used by both scripts. It checks:
 - the exact header and column order;
@@ -14,9 +16,9 @@
 
 **How the scripts use it.**
 - `m09_crosscheck.py` exits 2 on a schema violation, before any comparison (D-12: a duplicate used to overwrite silently).
-- `m09_analyze.py` exits 2 and writes no summary (D-13: an incomplete file used to be analysed). Follow-up files are checked against the follow-up list.
+- `m09_analyze.py` exits 2 and writes no summary (D-13: an incomplete file used to be analysed). Follow-up files are checked against the follow-up list. The main file must also have 256 avalanche samples behind every row (`n_av`), so a file measured with fewer samples is refused.
 
-**Tests.** `test_m09_schema.py` holds 19 negative and positive tests, run on the real data and on modified copies. All pass (`docs/web/evidence/d12_d13_negative_tests.txt`).
+**Tests.** `test_m09_schema.py` holds 20 negative and positive tests, run on the real data and on modified copies. All pass (`docs/web/evidence/d12_d13_negative_tests.txt`).
 
 **Reproduction, without rerunning the experiments.**
 - `m09_tables.md` is byte-identical.
@@ -65,13 +67,13 @@ web/tests             browser E2E (Playwright, headless Chrome), unit tests, scr
 
 | Suite | Platform | Result | Evidence |
 | :--- | :--- | :--- | :--- |
-| `DCL.Api.Tests`, real Kestrel | Windows 11 | **113 passed, 0 failed** | `docs/web/evidence/api_tests_windows.txt` |
-| `DCL.Api.Tests` | Ubuntu 22.04, WSL2, kernel 6.18 | **113 passed, 0 failed** | `api_tests_linux.txt` |
-| Browser E2E, Playwright 1.66.1 and headless Chrome | Windows 11 | **123 of 123 checks passed** | `browser_e2e_windows.txt` |
+| `DCL.Api.Tests`, real Kestrel | Windows 11 | **119 passed, 0 failed** | `docs/web/evidence/api_tests_windows.txt` |
+| `DCL.Api.Tests` | Ubuntu 22.04, WSL2, kernel 6.18 | **119 passed, 0 failed**; `start-web.sh` starts and serves the UI (UI build reused) | `api_tests_linux.txt` |
+| Browser E2E, Playwright 1.66.1 and headless Chrome | Windows 11 | **136 of 136 checks passed** | `browser_e2e_windows.txt` |
 | Web unit tests | Node 26 | 29 assertions passed | `web_unit.txt` |
-| Full regression suite, `DCL.Cryptography.Tests` | Windows 11 | **1005 tests, 0 failed, 24 skipped** (the same opt-in skips as M10) | `full_suite_windows.txt` |
-| D-12 and D-13 tests and reproduction | Windows 11 | 19 passed; tables identical; crosscheck identical | `d12_*`, `d13_*` |
-| `dotnet format --verify-no-changes` | | Clean for DCL.Api, DCL.Api.Tests and DCL.Cryptography | |
+| Full regression suite, `DCL.Cryptography.Tests` | Windows 11 | **1005 tests, 981 passed, 0 failed, 24 skipped** (the same opt-in skips as M10) | `full_suite_windows.txt` |
+| D-12 and D-13 tests and reproduction | Windows 11 | 20 passed; tables identical; crosscheck identical | `d12_*`, `d13_*` |
+| `dotnet format --verify-no-changes` | | Clean for DCL.Api and DCL.Api.Tests (DCL.Cryptography: checked 2026-12-23, unchanged since) | |
 
 **API coverage.**
 - **Round trips:** 44 cases, byte-for-byte by SHA-256 — 2 modes × 2 AEADs × 11 inputs (0, 1, 15, 16, 17 bytes, 1 MiB, TXT, PNG, JPEG, PDF, ZIP).
@@ -83,7 +85,9 @@ web/tests             browser E2E (Playwright, headless Chrome), unit tests, scr
 - **CLI interop:** both directions, in both modes, including a key file made by the web app.
 
 **Browser E2E coverage.**
-- **Round trips:** 15, through the real UI, with the downloaded file compared by SHA-256. They cover the 5 real fixtures (TXT, PNG, JPEG, PDF, ZIP) in both modes, plus empty, 1 MiB and 10 MiB files.
+- **Round trips:** 17, through the real UI, with the downloaded file compared by SHA-256. They cover the 5 real fixtures (TXT, PNG, JPEG, PDF, ZIP) in both modes, plus empty, 1 MiB and 10 MiB files, and the 64 MiB maximum in both modes.
+- **Keys:** a generated key that was not downloaded survives a second encryption, a change of operation and a visit to another page; reloading asks first; the late-saved key decrypts its container.
+- **State:** a late result never appears under another operation; a double click on Encrypt does not cancel it.
 - **Rejections:** 7 kinds, each with no download.
 - **Verify, inspect and profile hand-off:** checked.
 - **Oversize:** refused in the page with no POST sent; a 31-byte key file is refused.
@@ -96,7 +100,7 @@ web/tests             browser E2E (Playwright, headless Chrome), unit tests, scr
 
 **Fixtures.** `tests/fixtures/` holds genuine files: PDF, PNG and JPEG rendered by headless Chrome, a ZIP from Python's zipfile, and UTF-8 Romanian text (`web/tests/make-fixtures.mjs`).
 
-**Screenshots.** `docs/web/screenshots/`: 19 PNGs made by the automated script. The author inspected them visually at desktop, tablet and mobile sizes. That is manual visual verification by the author, which is separate from the automated layout checks.
+**Screenshots.** `docs/web/screenshots/`: 22 PNGs made by the automated script. The author inspected them visually at desktop, tablet and mobile sizes. That is manual visual verification by the author, which is separate from the automated layout checks.
 
 ## 5. Defects found during M11 and fixed
 1. **Fonts blocked by the CSP.** Vite inlined small font files as `data:` URLs, which the CSP blocked. Fixed with `assetsInlineLimit: 0`.
@@ -105,6 +109,18 @@ web/tests             browser E2E (Playwright, headless Chrome), unit tests, scr
 4. **Slow first operations.** The first operations of a fresh process ran tier-0 JIT code: 64 KiB in mode 2 took 14.9 ms in the library instead of 2.5 ms. Fixed by the runtime setting (section 6).
 5. **Review findings.** R1, R2, N1 and N2 were fixed (M11_SECURITY_REVIEW.md).
 6. **Errors in my own tests, corrected.** A header-length test changed a high byte, so the expected reason was wrong. The oversize test needed `Expect: 100-continue`. The E2E needed full reloads between cases.
+
+### 5.1 Defects of `dc8f069` found and fixed in the completion pass
+| Id | Defect | Fix and test |
+| :--- | :--- | :--- |
+| S-1 | The cross-origin rule and `no-store` compared `/api` case-sensitively, but routing ignores case: `/API/keys` bypassed them | Case-insensitive match; `CrossOriginRulesIgnoreThePathCase` |
+| S-2 | A `Kestrel:Endpoints` configuration replaced the checked address and listened on `0.0.0.0` | Refused at startup; `KestrelEndpointConfigurationIsRefusedAtStartup` |
+| U-1 | `start-web.ps1` failed (exit 155) where PATH has only .NET runtimes and the SDK is in `~/.dotnet`. `start-web.sh` was not executable | Both scripts look for a real .NET 10 SDK in both places; `.sh` is executable and always checked out with LF |
+| U-2 | A new key that was not downloaded was zeroed without warning by a second encryption, a change of operation or a page change, which made its container unrecoverable | Such keys stay in the page, listed with Download and Discard; closing the page asks first; E2E "unsaved key" |
+| U-3 | A result could appear under another operation, Cancel had no effect while hashing, a double click on Encrypt cancelled it, and a file dropped outside the drop zone replaced the page | Only the latest run may write a result; inputs are inert while running; E2E "state" (the stray drop has no automated test) |
+| U-4 | The value of an S-box fixed point was invisible (CSS class name collision) | Renamed; E2E check |
+
+The behaviour before the fixes is recorded in `docs/web/evidence/reproduced_defects_dc8f069.txt` for S-1, S-2 and U-1. U-2 and U-3 were found by reading the code; the new tests were not run against the old build. U-4 was visible in the old screenshot.
 
 ## 6. Measured performance (Windows 11, i7-13650HX, Release)
 **Method.** `web/tests/timing.mjs`: a Node `fetch` client on the same machine, one warm-up and then 5 repetitions, medians. "Kernel" is the library time the server reports in `Server-Timing`; "end to end" adds the HTTP transfer, server copies and client handling. The browser adds its own blob handling, which is not separated here. Raw data: `docs/web/evidence/e2e_timing_windows.csv`.
@@ -120,7 +136,9 @@ web/tests             browser E2E (Playwright, headless Chrome), unit tests, scr
 | 64 MiB | standard | 25 / 293 | 16 / 279 | 219 / 230 |
 | 64 MiB | DCL | 1977 / 2288 | 516 / 858 | 28 / 75 |
 
-**Reading the table.**
+The table is the run of 2026-12-23. **On 2026-12-26 the same computer was 1.2 to 2.0 times slower end to end**, including AES-GCM in the library, which M11 does not touch: 64 MiB took 521 / 568 ms (standard, encrypt / decrypt) and 3,835 / 1,033 ms (DCL) end to end. An A/B run on that day of `dc8f069` against the final code gave similar times (64 MiB DCL encrypt 3,711 and 3,550 ms), so the difference comes from the state of the computer, not from the changes. Its cause was not identified. Raw data: `e2e_timing_windows_2026-12-26.csv`, `timing_ab_dc8f069.csv`, `timing_ab_final.csv`. Peak working set on 2026-12-26: 1,294 MiB.
+
+**Reading the table** (2026-12-23).
 - In standard mode the HTTP path dominates: about 200 MiB/s end to end, against more than 2 GiB/s in the library.
 - In DCL mode the library dominates, at about 30 MiB/s to encrypt, consistent with M10.
 

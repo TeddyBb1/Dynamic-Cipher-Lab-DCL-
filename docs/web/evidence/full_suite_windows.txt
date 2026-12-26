@@ -1,3 +1,11 @@
+Rerun of 2026-12-26 (dotnet test -c Release --no-build; the library, the CLI and their tests are unchanged since dc8f069):
+  total: 1005
+  failed: 0
+  succeeded: 981
+  skipped: 24
+  duration: 31s 486ms
+
+Run of 2026-12-23, with the names of the skipped opt-in tests:
    DCL.Cryptography.Tests  Total: 1005, Errors: 0, Failed: 0, Skipped: 24, Not Run: 0, Time: 18.673s
     DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Differential_corpus_of_the_Python_reference_gives_identical_reasons [SKIP]
     DCL.Cryptography.Tests.Encryption.ContainerFuzzTests.Long_fuzz_run_with_a_fresh_seed [SKIP]

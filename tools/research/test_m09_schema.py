@@ -92,6 +92,12 @@ def main():
         assert r.returncode == 2 and "8 expected records missing" in r.stdout, r.stdout + r.stderr
         assert not os.path.exists(os.path.join(d, "m09_summary.json")), "summary written from an incomplete dataset"
         print("PASS m09_analyze.py exits 2 on an incomplete dataset and writes no summary (D-13)")
+        d3 = os.path.join(tmp, "fewer")
+        os.mkdir(d3)
+        write(os.path.join(d3, "m09_main.csv"), main_csv[:-1] + [main_csv[-1].replace(",256,", ",128,", 1)])  # one round measured with half the samples
+        r = run_script([os.path.join(HERE, "m09_analyze.py"), d3, REPO])
+        assert r.returncode == 2 and "n_av=128, expected 256" in r.stdout, r.stdout + r.stderr
+        print("PASS m09_analyze.py exits 2 on a record with fewer samples (D-13)")
         d2 = os.path.join(tmp, "dupmain")
         os.mkdir(d2)
         write(os.path.join(d2, "m09_main.csv"), main_csv[:-1] + [main_csv[1]])  # last row replaced by a duplicate of the first

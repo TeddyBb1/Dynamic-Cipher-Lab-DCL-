@@ -13,13 +13,22 @@ The cryptographic library was reviewed in M07 and M08 and is unchanged by M11. I
 
 The reviewer's verdict was **no Blocker and no Major finding**. It confirmed the test run (111 of 111 at the time) and reported three Minor findings and two Nits. All five were handled as below.
 
+**Completion pass (2026-12-26).** The author re-read the layer after that review and found two defects the reviewer had missed. Both were reproduced on the running server, then fixed and covered by tests:
+
+| Id | Severity | Finding | Resolution |
+| :--- | :--- | :--- | :--- |
+| S-1 | Medium | The cross-origin rule and `no-store` applied only to lower-case `/api`, while routing ignores case. A foreign page could trigger `/API/keys` and `/API/profile/*`. It could not read the answers, and encrypt, decrypt, verify and inspect still needed a content type that forces a preflight | **Fixed**: case-insensitive match; `CrossOriginRulesIgnoreThePathCase` (4) |
+| S-2 | Medium | `Kestrel:Endpoints` in the configuration, environment or command line replaced the checked address, so the server could listen on every interface. Only someone who controls the server's configuration can do this | **Fixed**: refused at startup and Kestrel's own configuration loader is detached; `KestrelEndpointConfigurationIsRefusedAtStartup` (2) |
+
+These fixes have not had an independent review.
+
 ## Threats and controls (verified by tests)
 
 | Threat | Control | Evidence |
 | :--- | :--- | :--- |
-| Another computer on the network | The server listens on loopback only. A non-loopback listening address is refused at startup | `NonLoopbackListeningAddressesAreRefusedAtStartup` (5 cases) |
+| Another computer on the network | The server listens on loopback only. A non-loopback `urls` value and any `Kestrel:Endpoints` configuration are refused at startup | `NonLoopbackListeningAddressesAreRefusedAtStartup` (5), `KestrelEndpointConfigurationIsRefusedAtStartup` (2) |
 | DNS rebinding: a remote site resolving to 127.0.0.1 | Host allow-list: localhost, 127.0.0.1, [::1]; anything else gets 400 | `NonLoopbackHostHeadersAreRefused` |
-| Cross-site request forgery from any open tab | Writes need `X-DCL-Client: web`, which forces a CORS preflight that is never answered. A present `Origin` must equal the server's own origin. `Sec-Fetch-Site` must be same-origin or none on every `/api` request | `CrossOriginWritesAreRefused` (6), `CrossSiteGetsAreRefused`, `PreflightIsNeverAnsweredWithCorsHeaders` |
+| Cross-site request forgery from any open tab | Writes need `X-DCL-Client: web`, which forces a CORS preflight that is never answered. A present `Origin` must equal the server's own origin. `Sec-Fetch-Site` must be same-origin or none on every `/api` request, in any letter case | `CrossOriginWritesAreRefused` (6), `CrossOriginRulesIgnoreThePathCase` (4), `CrossSiteGetsAreRefused`, `PreflightIsNeverAnsweredWithCorsHeaders` |
 | Memory or CPU exhaustion | Content-Length is required and bounded (413 before reading). At most 2 operations; the slot is taken before allocation; 503 when full. Minimum request and response data rates. At most 64 connections | `OversizedDeclaredLengthIsRefusedBeforeTheBodyIsRead`, `ConcurrentRequestsBeyondTheLimit…`, `ClientCancellationStops…` |
 | Plaintext released before authentication | The response is written only after `DclContainer.Decrypt` returns, and that call authenticates the whole container first | `ModifiedAuthenticatedBytesFailWithoutOutput` (9), E2E "no download" checks (7 variants) |
 | Distinguishing a wrong key from tampering | One constant 422 `decryption_failed`, and the same JSON body for both | `WrongKeyGivesTheSameAnswerAsTampering` |
@@ -42,7 +51,7 @@ The reviewer's verdict was **no Blocker and no Major finding**. It confirmed the
 
 ## Residual risks (accepted, documented)
 1. **Kestrel's memory pool.** Request and response bytes, including the key and plaintext, transit pooled buffers that are returned without being zeroed. They can remain in process memory until reused. This is acceptable for a local, single-user tool; it is not acceptable for a shared server.
-2. **Browser memory.** JavaScript cannot guarantee that the key or the decrypted file are wiped. The page drops the key bytes on navigation, but copies in the JS heap and the blob store are not under the page's control.
+2. **Browser memory.** JavaScript cannot guarantee that the key or the decrypted file are wiped. The page zeroes a key when it is replaced or discarded. It keeps the current key and every generated key that was not downloaded until the page is closed, because losing one makes its container unrecoverable. Copies in the JS heap and the blob store are not under the page's control.
 3. **Key file permissions.** A key downloaded through the browser receives the download folder's default permissions. The E2E run shows the CLI's own warning about it: "the key file can be read by other accounts". The CLI's `keygen` creates owner-only files; the browser cannot.
 4. **Local processes.** Any program running as the same user can call the loopback API without CSRF headers (`Origin` may be absent for non-browser clients). That is equivalent to running the CLI. The tool does not defend against local malware.
 5. **Unauthenticated inspection.** Header fields and the profile shown by Inspect come from unauthenticated bytes until the container is verified. The UI labels this.

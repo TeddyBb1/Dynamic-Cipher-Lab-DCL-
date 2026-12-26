@@ -23,9 +23,9 @@ LAST = {"v4": 8, "aes": 10, "affine": 8, "nomix": 8, "slide": 8}
 FLOOR = {2: 5, 3: 6, 4: 10, 5: 11, 6: 15, 7: 16, 8: 20}  # M06 lemma floor of active S-boxes
 
 
-def load(path, expected):
+def load(path, expected, n_av=None):
     """D-13: the rows must be exactly the expected record set, with the M09 columns (m09_schema)."""
-    return m09_schema.read_rows(path, expected)
+    return m09_schema.read_rows(path, expected, n_av)
 
 
 def derive(r):
@@ -87,7 +87,7 @@ def main():
 
 
 def run(data, repo):
-    rows = [derive(r) for r in load(os.path.join(data, "m09_main.csv"), m09_schema.main_expected())]
+    rows = [derive(r) for r in load(os.path.join(data, "m09_main.csv"), m09_schema.main_expected(), n_av=256)]
     inst = defaultdict(dict)
     for r in rows:
         inst[(r["class"], r["dataset"], r["index"], r["key"])][r["round"]] = r

@@ -16,5 +16,6 @@ PASS empty file: empty file
 PASS wrong n_av: n_av=16, expected 256
 PASS m09_crosscheck.py exits 2 on a duplicate record (D-12)
 PASS m09_analyze.py exits 2 on an incomplete dataset and writes no summary (D-13)
+PASS m09_analyze.py exits 2 on a record with fewer samples (D-13)
 PASS m09_analyze.py exits 2 on a duplicate record
 all M09 schema tests passed
