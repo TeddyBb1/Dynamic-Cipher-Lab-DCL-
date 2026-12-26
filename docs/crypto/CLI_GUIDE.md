@@ -23,7 +23,7 @@ dcl decrypt --key my.key --in photo.dcl --out photo-recovered.jpg
 
 Compare the hashes: `Get-FileHash photo.jpg, photo-recovered.jpg` (PowerShell) or `sha256sum photo.jpg photo-recovered.jpg` (Linux).
 
-The experimental mode of the academic project: add `--mode dcl` to `encrypt` (about 0.6 MiB/s, adds no security). ChaCha20-Poly1305: add `--aead chacha`. `decrypt` needs neither option: both are authenticated fields of the container.
+The experimental mode of the academic project: add `--mode dcl` to `encrypt` (about 30 MiB/s in the library on the M10 test computer; it adds no proven security). ChaCha20-Poly1305: add `--aead chacha`. `decrypt` needs neither option: both are authenticated fields of the container.
 
 ## Exit codes
 

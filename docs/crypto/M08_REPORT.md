@@ -76,7 +76,7 @@ No regression is visible; the runs of one version differ as much as the versions
 
 ## 7. Sensitive information
 
-The current files contain no user name, e-mail address, password or real key; vectors use synthetic keys. In the history, `docs/crypto/data/m06_mutations_summary.md` line 40 of commit 739899a contains a path with the Windows user name. It is not in the current version of the file. Removing it needs a history rewrite, which requires the owner's approval, and should be decided before the branch is pushed.
+The current files contain no user name, e-mail address, password or real key; vectors use synthetic keys. In the history, `docs/crypto/data/m06_mutations_summary.md` line 40 of commit 739899a contains a path with the Windows user name. It is not in the current version of the file. Removing it needs a history rewrite, which requires the owner's approval, and should be decided before the branch is pushed. **Resolved for v1.0.0:** the published history was prepared without it ([HISTORY.md](../HISTORY.md)).
 
 ## 8. Resources
 
