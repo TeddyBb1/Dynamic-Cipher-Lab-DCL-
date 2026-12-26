@@ -10,7 +10,7 @@ export function Research() {
     <div className="page research">
       <div className="page-head">
         <h1>Research data</h1>
-        <span className="precomp">Precomputed · M09 and M10 · not measured by this page</span>
+        <span className="precomp">Precomputed · M09 and M10</span>
       </div>
       <p className="lede">{data.note} Statistical diagnostics describe behaviour; they are not evidence of cryptographic security.</p>
 

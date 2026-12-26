@@ -1,0 +1,10 @@
+# Windows_NT 10.0.26200; 13th Gen Intel(R) Core(TM) i7-13650HX; Node v26.2.0 fetch client on the same machine; server http://127.0.0.1:5289/; 5 measured repetitions after 1 warm-up, medians
+bytes,mode,enc_e2e_ms,enc_kernel_ms,dec_e2e_ms,dec_kernel_ms,enc_e2e_mib_s,dec_e2e_mib_s
+65536,aead,2.69,0.11,1.93,0.11,23.26,32.37
+65536,dcl,7.18,5.16,7.21,5.09,8.71,8.67
+1048576,aead,9.49,0.73,8.94,0.92,105.38,111.85
+1048576,dcl,70.89,63.09,22.42,14.30,14.11,44.61
+10485760,aead,78.02,8.07,83.34,10.94,128.18,120.00
+10485760,dcl,607.90,511.91,169.89,96.62,16.45,58.86
+67108864,aead,519.72,42.78,493,38.10,123.14,129.82
+67108864,dcl,3549.55,3108.24,971.48,554,18.03,65.88

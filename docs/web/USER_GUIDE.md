@@ -1,7 +1,7 @@
 # Dynamic Cipher Lab web application: user guide
 
 ## Start
-You need the .NET 10 SDK and Node.js 20 or later. Run from the repository root:
+You need the .NET 10 SDK (on PATH or in `~/.dotnet`, the per-user install folder) and Node.js 20.19 or later. Run from the repository root:
 
 ```powershell
 scripts/start-web.ps1            # Windows
@@ -26,7 +26,7 @@ dotnet run --project src/DCL.Api -c Release -- --urls http://127.0.0.1:5288
 The page sends files and keys to the DCL server **on this computer**, over the loopback interface:
 - The server processes them in memory with the C# library and stores nothing.
 - Nothing is sent to other hosts: there are no third-party requests, fonts or analytics.
-- The browser keeps keys only in the page's memory. It does not use localStorage, cookies or URLs for them.
+- The browser keeps keys only in the page's memory, until the page is closed. It does not use localStorage, cookies or URLs for them.
 - Downloaded files, including key files, go to your browser's download folder with that folder's normal permissions. Move key files somewhere private.
 
 ## Pages
@@ -40,6 +40,8 @@ The page sends files and keys to the DCL server **on this computer**, over the l
 2. Keep **Standard** mode, or choose **Experimental DCL-128** to demonstrate the research layer. It adds no proven security.
 3. Use **New random key**, or **Existing key file** (exactly 32 bytes; CLI key files work).
 4. Click **Encrypt**, then **Download key** and **Download `<name>.dcl`**. Keep the two apart. Losing the key means the file cannot be recovered.
+
+A new key that was not downloaded stays on the Files page, under "A key is not saved yet", until you download or discard it. Closing or reloading the page loses it, so the browser asks first.
 
 Decrypt needs the container and its key. Any change to the container, or a wrong key, gives the same "Decryption failed" error, and no data is released. The original file name is not stored, so the recovered file is named after the container.
 

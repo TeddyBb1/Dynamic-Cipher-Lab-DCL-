@@ -48,15 +48,15 @@ PASS  roundtrip empty.bin dcl/aes: recovered byte-for-byte (SHA-256)  [e3b0c4429
 PASS  roundtrip empty.bin dcl/aes: SHA-256 shown in the page matches
 PASS  roundtrip one-mib.bin dcl/aes: key file is 32 bytes
 PASS  roundtrip one-mib.bin dcl/aes: container named <file>.dcl  [one-mib.bin.dcl]
-PASS  roundtrip one-mib.bin dcl/aes: recovered byte-for-byte (SHA-256)  [8639880eec460613 vs 8639880eec460613]
+PASS  roundtrip one-mib.bin dcl/aes: recovered byte-for-byte (SHA-256)  [3234bd3df0395401 vs 3234bd3df0395401]
 PASS  roundtrip one-mib.bin dcl/aes: SHA-256 shown in the page matches
 PASS  roundtrip ten-mib.bin aead/aes: key file is 32 bytes
 PASS  roundtrip ten-mib.bin aead/aes: container named <file>.dcl  [ten-mib.bin.dcl]
-PASS  roundtrip ten-mib.bin aead/aes: recovered byte-for-byte (SHA-256)  [37961d736a55a992 vs 37961d736a55a992]
+PASS  roundtrip ten-mib.bin aead/aes: recovered byte-for-byte (SHA-256)  [2749b56027a13137 vs 2749b56027a13137]
 PASS  roundtrip ten-mib.bin aead/aes: SHA-256 shown in the page matches
 PASS  roundtrip ten-mib.bin dcl/chacha: key file is 32 bytes
 PASS  roundtrip ten-mib.bin dcl/chacha: container named <file>.dcl  [ten-mib.bin.dcl]
-PASS  roundtrip ten-mib.bin dcl/chacha: recovered byte-for-byte (SHA-256)  [37961d736a55a992 vs 37961d736a55a992]
+PASS  roundtrip ten-mib.bin dcl/chacha: recovered byte-for-byte (SHA-256)  [2749b56027a13137 vs 2749b56027a13137]
 PASS  roundtrip ten-mib.bin dcl/chacha: SHA-256 shown in the page matches
 PASS  rejection wrong key: "Decryption failed" shown
 PASS  rejection wrong key: no download button and no download
@@ -84,17 +84,30 @@ PASS  verify: wrong key reported not authentic, without plaintext
 PASS  inspect: only the header is sent, with the total length
 PASS  inspect: mode, algorithm, generator and seed shown
 PASS  inspect: verification upgrades the header to authenticated
-PASS  profile: opened with the container seed  [dfbadfd2a44bda67]
+PASS  profile: opened with the container seed  [0b910349c7441f5c]
 PASS  profile: 8 rounds x 5 real transformations
 PASS  profile: S-box table has 256 entries
+PASS  profile: a fixed point of an S-box is outlined and its value stays inside the cell  [true]
 PASS  profile: no subkey value is shown
 PASS  oversize: refused in the page with the limit stated  [too-big.bin is 64.0 MiB; the limit is Up to 64 MiB. Nothing was uploaded.]
 PASS  oversize: nothing uploaded
 PASS  oversize: encrypt stays disabled
 PASS  key file of 31 bytes refused
-PASS  progress is indeterminate (no percentage)  [Encrypting (experimental mode)… 0.6 ms Progress is not measured inside one opera]
+PASS  progress is indeterminate (no percentage)  [Encrypting (experimental mode)… 6.3 ms Progress is not measured inside one opera]
 PASS  cancel: "Cancelled" shown, no download offered
 PASS  cancel: server accepts the next operation
+PASS  maximum size 64 MiB aead: recovered byte-for-byte (SHA-256)
+PASS  maximum size 64 MiB dcl: recovered byte-for-byte (SHA-256)
+PASS  unsaved key: no extra warning while the result itself asks to save it
+PASS  unsaved key: kept and named after a second encryption
+PASS  unsaved key: both keys kept after changing the operation
+PASS  unsaved key: both keys kept after visiting another page
+PASS  unsaved key: closing or reloading the page asks first
+PASS  unsaved key: the notice disappears after saving and discarding
+PASS  unsaved key: the late-saved key decrypts its container
+PASS  state: the inputs cannot change while an operation runs
+PASS  state: a result of the previous operation never appears under the new one
+PASS  state: a double click on Encrypt does not cancel it
 PASS  concurrent: both encryptions completed
 PASS  cli container decrypted in the browser, byte-for-byte
 PASS  browser container decrypted by the CLI, byte-for-byte
@@ -116,9 +129,9 @@ PASS  responsive mobile /profile: no horizontal overflow  [{"doc":0,"main":0}]
 PASS  responsive mobile /research: no horizontal overflow  [{"doc":0,"main":0}]
 PASS  responsive mobile /guide: no horizontal overflow  [{"doc":0,"main":0}]
 PASS  responsive mobile: menu opens the routes
-PASS  privacy: every request went to the local server  [127.0.0.1:5288]
+PASS  privacy: every request went to the local server  [127.0.0.1:5289]
 PASS  privacy: no key in any URL
 PASS  privacy: every API POST carried the client header
 PASS  privacy: no localStorage, sessionStorage or cookie  [{"local":0,"session":0,"cookie":""}]
 PASS  no application console or page errors (only the deliberate 422 rejections)  [7 deliberate 422 logs; ]
-M11 browser E2E: 123 passed, 0 failed, 123 checks, 27.4 s; headless Chrome (Playwright 1.66.1), base http://127.0.0.1:5288/
+M11 browser E2E: 136 passed, 0 failed, 136 checks, 47.0 s; headless Chrome (Playwright 1.66.1), base http://127.0.0.1:5289/

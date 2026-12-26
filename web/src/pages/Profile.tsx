@@ -119,7 +119,7 @@ function Inspector({ step: s, round, index }: { step: Step; round: number; index
       {s.kind === 'substitute' && <>
         <p className="small">Each state byte x becomes P[x]. Table read row by row: row = high nibble, column = low nibble.</p>
         <div className="sbox" role="table" aria-label="Substitution table">
-          {s.table!.map((v, i) => <span key={i} role="cell" title={`P[${hex2(i)}] = ${hex2(v)}`} className={v === i ? 'fx' : undefined}>{hex2(v)}</span>)}
+          {s.table!.map((v, i) => <span key={i} role="cell" title={`P[${hex2(i)}] = ${hex2(v)}`} className={v === i ? 'fixed' : undefined}>{hex2(v)}</span>)}
         </div>
         <dl className="kv">
           <dt>bijective</dt><dd>{s.sbox!.bijective ? 'yes' : 'no'}</dd>

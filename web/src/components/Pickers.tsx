@@ -38,7 +38,8 @@ export function FilePick({ label, file, onFile, accept, maxBytes, limitText }: {
   )
 }
 
-export interface KeyState { bytes: Uint8Array; source: 'generated' | 'file'; name: string; saved: boolean }
+/** `container`: the container a generated key protects; set only once that container exists. */
+export interface KeyState { bytes: Uint8Array; source: 'generated' | 'file'; name: string; saved: boolean; container?: string }
 
 /** Reads a key file: exactly 32 bytes, kept only in this page's memory. */
 export function KeyFilePick({ keyState, onKey, onError }: { keyState: KeyState | null; onKey: (k: KeyState | null) => void; onError: (m: string) => void }) {
@@ -52,7 +53,7 @@ export function KeyFilePick({ keyState, onKey, onError }: { keyState: KeyState |
     <div className="keyfile">
       {keyState && (
         <div className="fileline">
-          <div className="fn">{keyState.source === 'file' ? keyState.name : 'Key generated in this session'}</div>
+          <div className="fn">{keyState.source === 'file' ? keyState.name : `Key of ${keyState.container ?? 'this session'}`}</div>
           <div className="muted mono small">32-byte key · in memory only{keyState.saved ? '' : ' · not saved yet'}</div>
         </div>
       )}

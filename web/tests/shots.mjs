@@ -1,11 +1,13 @@
 // Representative screenshots of the integrated application (real server, real fixture files) at desktop, tablet and mobile sizes.
 // Usage: node tests/shots.mjs [out dir]   (server running on DCL_BASE, default http://127.0.0.1:5288/)
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { BASE, FIXTURES, VIEWPORTS, launch, newPage } from './lib.mjs'
 
 const out = path.resolve(process.argv[2] ?? path.resolve(import.meta.dirname, '../../docs/web/screenshots'))
 mkdirSync(out, { recursive: true })
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'dcl-shots-')) // synthetic key and container; removed at the end
 const browser = await launch()
 
 async function encryptFlow(page, mode) {
@@ -29,10 +31,10 @@ for (const [size, vp] of Object.entries(VIEWPORTS)) {
 
   if (size === 'desktop') {
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download key' }).click()])
-    const keyPath = path.join(out, '..', 'shot-key.tmp')
+    const keyPath = path.join(tmp, 'document.pdf.key')
     await dl.saveAs(keyPath)
     const [dl2] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download document\.pdf\.dcl/ }).click()])
-    const containerPath = path.join(out, '..', 'shot-container.tmp')
+    const containerPath = path.join(tmp, 'document.pdf.dcl')
     await dl2.saveAs(containerPath)
 
     await page.getByRole('button', { name: 'Decrypt it now' }).click()
@@ -68,6 +70,14 @@ for (const [size, vp] of Object.entries(VIEWPORTS)) {
     await shot('06-profile', true)
   }
 
+  // A second encryption while the first key was never downloaded: the page keeps it and says so.
+  const other = await newPage(browser, vp)
+  await encryptFlow(other, 'aead')
+  await other.getByRole('radio', { name: 'inspect' }).click()
+  await other.getByRole('region', { name: 'Unsaved keys' }).waitFor()
+  await other.screenshot({ path: path.join(out, `10-files-unsaved-key-${size}.png`) })
+  await other.context().close()
+
   await page.goto(BASE + '#/research')
   await page.getByRole('heading', { name: 'Research data' }).waitFor()
   await shot('08-research', size !== 'desktop')
@@ -76,4 +86,5 @@ for (const [size, vp] of Object.entries(VIEWPORTS)) {
   await page.context().close()
 }
 await browser.close()
+rmSync(tmp, { recursive: true, force: true })
 console.log('screenshots written to', out)

@@ -77,8 +77,8 @@ const withKey = (key: Uint8Array, data: Blob) => new Blob([key as BlobPart, data
 export async function info(): Promise<ServerInfo> { return (await (await call('/api/info', null)).r.json()) as ServerInfo }
 
 /** A fresh 32-byte key from the server's CSPRNG. Held only in memory by the page. */
-export async function newKey(): Promise<Uint8Array> {
-  const { r } = await call('/api/keys', new Blob([]))
+export async function newKey(signal?: AbortSignal): Promise<Uint8Array> {
+  const { r } = await call('/api/keys', new Blob([]), signal)
   const key = new Uint8Array(await r.arrayBuffer())
   if (key.length !== KEY_LENGTH) throw new ApiError('bad_key', 'The server returned a key of the wrong length.')
   return key

@@ -20,6 +20,8 @@ function ServerMark() {
 export function Shell({ children }: { children: React.ReactNode }) {
   const { route, go, menuOpen, setMenuOpen } = useApp()
   useEffect(() => installRadioKeys(), [])
+  // A file dropped outside a drop zone would make the browser open it and leave the page, losing keys and results.
+  useEffect(() => { const stop = (e: DragEvent) => e.preventDefault(); addEventListener('dragover', stop); addEventListener('drop', stop); return () => { removeEventListener('dragover', stop); removeEventListener('drop', stop) } }, [])
   useEffect(() => { if (!menuOpen) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [menuOpen, setMenuOpen])
   return (
     <div className="app">

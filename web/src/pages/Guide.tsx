@@ -5,7 +5,7 @@ export function Guide() {
       <div className="guide-body">
         <section>
           <h2 className="h2">Where your file goes</h2>
-          <p>This page talks to the DCL server running on this computer (address {location.host}). Files and keys are sent to it over the loopback interface, processed in memory by the C# library and returned. Nothing is written to disk by the server and nothing is sent to any other computer. The browser keeps keys only in the page's memory; they disappear when the page is closed or reloaded.</p>
+          <p>This page talks to the DCL server running on this computer (address {location.host}). Files and keys are sent to it over the loopback interface, processed in memory by the C# library and returned. Nothing is written to disk by the server and nothing is sent to any other computer. The browser keeps keys only in the page's memory; they disappear when the page is closed or reloaded, and the page warns you first if a new key was not downloaded.</p>
         </section>
         <section>
           <h2 className="h2">Encrypt</h2>

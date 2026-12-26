@@ -144,6 +144,23 @@ await R.step('verify and inspect', async () => {
   R.check('profile: 8 rounds x 5 real transformations', (await page.locator('.pchip').count()) === 40)
   await page.locator('.pchip.op-s').first().click()
   R.check('profile: S-box table has 256 entries', (await page.locator('.sbox span').count()) === 256)
+  // Fixed points are outlined and must stay readable: look for a seed whose first S-box has one.
+  let fixedOk = null
+  for (let n = 0; n < 12 && fixedOk === null; n++) {
+    await page.locator('.seedfield input').fill(n.toString(16).padStart(64, '0'))
+    await page.getByRole('button', { name: 'Show', exact: true }).click()
+    await page.locator('.pf-meta dd').first().filter({ hasText: 'seed entered' }).waitFor()
+    await page.waitForTimeout(150)
+    await page.locator('.pchip.op-s').first().click()
+    fixedOk = await page.evaluate(() => {
+      const cell = [...document.querySelectorAll('.sbox span')].find((c, i) => parseInt(c.textContent, 16) === i)
+      if (!cell) return null
+      const r = document.createRange(); r.selectNodeContents(cell)
+      const t = r.getBoundingClientRect(), c = cell.getBoundingClientRect()
+      return t.width > 0 && t.left >= c.left - 1 && t.right <= c.right + 1 && getComputedStyle(cell).outlineStyle === 'solid'
+    })
+  }
+  R.check('profile: a fixed point of an S-box is outlined and its value stays inside the cell', fixedOk === true, String(fixedOk))
   const body = await page.locator('main').innerText()
   R.check('profile: no subkey value is shown', !/subkey K\[\d\] =/.test(body))
 })
@@ -185,6 +202,76 @@ await R.step('cancellation', async () => {
   const { key } = await encryptUi(page, path.join(FIXTURES, 'notes-ro.txt'))
   R.check('cancel: server accepts the next operation', key.bytes.length === 32)
   rmSync(big)
+})
+
+// 5b. The largest file the format allows, through the browser, in both modes.
+await R.step('maximum size', async () => {
+  const big = T('max-roundtrip.bin')
+  writeFileSync(big, randomBytes(64 * 1024 * 1024))
+  const want = sha(readFileSync(big))
+  for (const mode of ['aead', 'dcl']) {
+    const { key, container } = await encryptUi(page, big, { mode })
+    await decryptUi(page, container.path, key.path)
+    await page.getByRole('heading', { name: 'Authenticated and decrypted' }).waitFor({ timeout: 120_000 })
+    const out = await downloadOf(page, () => page.locator('.fx-out .row button').first().click())
+    R.check(`maximum size 64 MiB ${mode}: recovered byte-for-byte (SHA-256)`, sha(out.bytes) === want)
+    rmSync(container.path); rmSync(out.path)
+  }
+  rmSync(big)
+})
+
+// 5c. A generated key that was not downloaded is never destroyed silently.
+await R.step('unsaved key', async () => {
+  const strip = page.getByRole('region', { name: 'Unsaved keys' })
+  const encryptOnly = async (file) => {
+    await chooseFile(page, file)
+    await page.getByRole('button', { name: 'Encrypt', exact: true }).click()
+    await page.getByRole('heading', { name: 'Encrypted' }).waitFor()
+  }
+  await fresh(page, 'files')
+  await page.locator('.srvmark i.on').waitFor()
+  await encryptOnly(path.join(FIXTURES, 'notes-ro.txt'))
+  R.check('unsaved key: no extra warning while the result itself asks to save it', (await strip.count()) === 0)
+  const first = await downloadOf(page, () => page.getByRole('button', { name: 'Download notes-ro.txt.dcl' }).click())
+  await encryptOnly(path.join(FIXTURES, 'image.png')) // a second encryption replaces the active key
+  R.check('unsaved key: kept and named after a second encryption', (await strip.innerText()).includes('notes-ro.txt.key'))
+  await op(page, 'verify')
+  R.check('unsaved key: both keys kept after changing the operation', (await strip.locator('li').count()) === 2)
+  await page.getByRole('link', { name: '/guide' }).click()
+  await page.getByRole('heading', { name: 'Guide' }).waitFor()
+  await page.getByRole('link', { name: '/files' }).click()
+  R.check('unsaved key: both keys kept after visiting another page', (await strip.locator('li').count()) === 2)
+  let asked = false
+  page.once('dialog', async (d) => { asked = d.type() === 'beforeunload'; await d.dismiss() })
+  await page.evaluate(() => { location.reload() }).catch(() => {})
+  await page.waitForTimeout(500)
+  R.check('unsaved key: closing or reloading the page asks first', asked && (await strip.locator('li').count()) === 2)
+  const saved = await downloadOf(page, () => strip.locator('li', { hasText: 'notes-ro' }).getByRole('button', { name: 'Download key' }).click())
+  await strip.getByRole('button', { name: 'Discard key' }).click()
+  R.check('unsaved key: the notice disappears after saving and discarding', (await strip.count()) === 0)
+  await decryptUi(page, first.path, saved.path)
+  await page.getByRole('heading', { name: 'Authenticated and decrypted' }).waitFor()
+  const out = await downloadOf(page, () => page.locator('.fx-out .row button').first().click())
+  R.check('unsaved key: the late-saved key decrypts its container', sha(out.bytes) === sha(readFileSync(path.join(FIXTURES, 'notes-ro.txt'))))
+})
+
+// 5d. Late answers and double clicks.
+await R.step('operation state', async () => {
+  await fresh(page, 'files')
+  await chooseFile(page, T('ten-mib.bin'))
+  await page.getByRole('radio', { name: /Experimental DCL-128/ }).click()
+  await page.getByRole('button', { name: 'Encrypt', exact: true }).click()
+  await page.getByText('Encrypting (experimental mode)…').waitFor()
+  R.check('state: the inputs cannot change while an operation runs', await page.evaluate(() => !!document.querySelector('.fx-form [inert]')))
+  await op(page, 'inspect')
+  await page.waitForTimeout(1500)
+  R.check('state: a result of the previous operation never appears under the new one', /Shows the public header/.test(await page.locator('.fx-out').innerText()))
+  await fresh(page, 'files')
+  await chooseFile(page, T('ten-mib.bin'))
+  await page.getByRole('button', { name: 'Encrypt', exact: true }).dblclick()
+  await page.locator('.fx-out .out-title').waitFor()
+  R.check('state: a double click on Encrypt does not cancel it', (await page.locator('.fx-out .out-title').innerText()).toLowerCase() === 'encrypted')
+  await page.getByRole('button', { name: 'Download key' }).click()
 })
 
 // 6. Two browsers at once (the server allows 2 concurrent operations).

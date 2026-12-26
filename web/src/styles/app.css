@@ -18,11 +18,16 @@
 /* ---------- files ---------- */
 .files .page-head { align-items: center; }
 .seg.ops button { min-height: 34px; padding: 0 16px; font-size: 13.5px; }
+.unsaved { grid-column: 1 / -1; margin-bottom: 16px; padding: 10px 14px; border: 2px solid var(--ink); background: var(--sheet); display: grid; gap: 8px; }
+.unsaved p { font-size: 13px; color: var(--ink-2); max-width: 90ch; }
+.unsaved li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.unsaved ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.unsaved .fn { font: 600 13px/1.3 var(--data); overflow-wrap: anywhere; margin-right: auto; }
 .fx { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
 .fx-form { padding: 4px 24px 24px 0; border-right: 1px solid var(--rule); }
 .fx-out { padding: 4px 0 24px 28px; min-width: 0; }
 .fx-form .blk { padding: 0 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
-.fx-form .blk:last-child { border-bottom: 0; margin-bottom: 0; }
+.fx-form .act { border-bottom: 0; margin-bottom: 0; }
 .fx-form .label { display: block; margin-bottom: 8px; }
 .fx-form .label.sub { margin-top: 14px; }
 .pick .fileline { margin-bottom: 8px; }
@@ -92,7 +97,7 @@
 .pf-insp .kv { font-size: 12.5px; }
 .sbox { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--rule); gap: 1px; }
 .sbox span { background: var(--sheet); font: 500 10.5px/1.9 var(--data); text-align: center; }
-.sbox span.fx { outline: 1.5px solid var(--op-s); outline-offset: -2px; }
+.sbox span.fixed { outline: 1.5px solid var(--op-s); outline-offset: -2px; }
 .mtx { display: grid; grid-template-columns: repeat(4, 56px); gap: 2px; }
 .mtx span { border: 1px solid var(--op-m); padding: 10px 0; text-align: center; font: 600 15px/1 var(--data); background: var(--sheet); }
 .wiring { width: 100%; max-width: 420px; }
@@ -112,6 +117,7 @@
 .data caption { text-align: left; font: 600 11px/1.2 var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); padding: 4px 0 6px; font-variation-settings: "wdth" 112; }
 .data th, .data td { padding: 6px 10px 6px 0; text-align: right; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
 .data thead th { font: 600 11px/1.2 var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); border-bottom: 1px solid var(--ink); }
+.data thead tr:first-child th:first-child { text-align: left; }
 .data th[scope="row"] { text-align: left; font-weight: 600; color: var(--ink); }
 .data td { vertical-align: top; }
 .data td .cellbar { display: block; height: 4px; background: var(--rule-2); margin-bottom: 4px; }
@@ -150,6 +156,7 @@
 }
 @media (max-width: 560px) {
   .files .page-head { flex-direction: column; align-items: stretch; }
+  .unsaved .fn { flex-basis: 100%; }
   .seg.ops { display: grid; grid-template-columns: repeat(4, 1fr); }
   .seg.ops button { padding: 0 4px; font-size: 12.5px; }
   .pf-round { grid-template-columns: 26px repeat(5, minmax(0, 1fr)); gap: 3px; }
